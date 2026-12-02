@@ -57,6 +57,27 @@ def test_unknown_symbol_404_and_bad_horizon_400(logged_in_client):
     assert logged_in_client.get('/api/analyze/GOOD?horizon=decade').status_code == 400
 
 
+def test_errors_never_echo_exception_text(logged_in_client, monkeypatch):
+    """Upstream error text (paths, URLs, internals) is logged, not sent to the browser."""
+    secret = '/srv/private/path token=abc123'
+
+    def boom(*_a, **_k):
+        raise market_data.MarketDataError(secret)
+    monkeypatch.setattr(analysis_routes, 'analyze', boom)
+    res = logged_in_client.get('/api/analyze/TCS')
+    assert res.status_code == 404 and secret not in res.get_data(as_text=True)
+    assert 'TCS' in res.get_json()['error']
+
+    def crash(*_a, **_k):
+        raise ValueError(secret)
+    monkeypatch.setattr(analysis_routes, 'analyze', crash)
+    res = logged_in_client.get('/api/analyze/INFY')
+    assert res.status_code == 500 and secret not in res.get_data(as_text=True)
+
+    res = logged_in_client.get('/api/analyze/compare?symbols=TCS,INFY')
+    assert secret not in res.get_data(as_text=True)
+
+
 def test_explain_falls_back_without_cli(logged_in_client):
     data = logged_in_client.get('/api/analyze/GOOD/explain').get_json()
     assert data['ai_used'] is False

@@ -37,11 +37,26 @@ _NEWS_TTL = 900
 _briefings: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 
 
+HORIZON_ERROR = f"horizon must be one of: {', '.join(HORIZONS)}"
+COMPARE_COUNT_ERROR = 'Give between 2 and 5 symbols, separated by commas.'
+BAD_REQUEST_MESSAGES = {m: m for m in (HORIZON_ERROR, COMPARE_COUNT_ERROR)}
+
+
+class BadRequest(Exception):
+    """A request problem whose message is written here, so it is safe to show the user."""
+
+
 def _horizon() -> str:
     h = (request.args.get('horizon') or DEFAULT_HORIZON).lower()
     if h not in HORIZONS:
-        raise ValueError(f"horizon must be one of: {', '.join(HORIZONS)}")
+        raise BadRequest(HORIZON_ERROR)
     return h
+
+
+def _no_data_message(symbol: str) -> str:
+    sym = ''.join(c for c in symbol.strip().upper() if c.isalnum() or c in '.-&_')[:20] or 'that symbol'
+    return (f'Could not find enough price history for {sym}. Check the symbol (e.g. RELIANCE, TCS, INFY); '
+            'very new listings need at least 60 trading days.')
 
 
 def _cached_report(symbol: str, horizon: str) -> Dict[str, Any]:
@@ -59,11 +74,13 @@ def _cached_report(symbol: str, horizon: str) -> Dict[str, Any]:
     return report
 
 
-def _error(exc: Exception):
+def _error(exc: Exception, symbol: str = ''):
+    """JSON error response. Exception text is only logged, never sent: upstream errors can carry internals."""
+    if isinstance(exc, BadRequest):
+        return jsonify({'success': False, 'error': BAD_REQUEST_MESSAGES.get(exc.args[0], 'Bad request.')}), 400
     if isinstance(exc, MarketDataError):
-        return jsonify({'success': False, 'error': str(exc)}), 404
-    if isinstance(exc, ValueError):
-        return jsonify({'success': False, 'error': str(exc)}), 400
+        logger.info('no market data for %s: %s', symbol, exc)
+        return jsonify({'success': False, 'error': _no_data_message(symbol)}), 404
     logger.error('analysis failed: %s', exc, exc_info=True)
     return jsonify({'success': False, 'error': 'Analysis failed. Please try again in a moment.'}), 500
 
@@ -100,13 +117,14 @@ def compare():
         horizon = _horizon()
         symbols = [s for s in (request.args.get('symbols') or '').split(',') if s.strip()]
         if not 2 <= len(symbols) <= 5:
-            raise ValueError('Give between 2 and 5 symbols, separated by commas.')
+            raise BadRequest(COMPARE_COUNT_ERROR)
         rows, errors = [], []
         for sym in symbols:
             try:
                 r = _cached_report(sym, horizon)
             except MarketDataError as exc:
-                errors.append({'symbol': sym.strip().upper(), 'error': str(exc)})
+                logger.info('compare: no market data for %s: %s', sym, exc)
+                errors.append({'symbol': sym.strip().upper(), 'error': _no_data_message(sym)})
                 continue
             rows.append({
                 'symbol': r['symbol'], 'ticker': r['ticker'], 'name': r['name'], 'price': r['price'],
@@ -125,7 +143,7 @@ def analyze_symbol(symbol: str):
     try:
         return jsonify({'success': True, 'report': _cached_report(symbol, _horizon())})
     except Exception as exc:
-        return _error(exc)
+        return _error(exc, symbol)
 
 
 @analysis_bp.route('/api/analyze/<symbol>/explain', methods=['GET'])
@@ -138,7 +156,7 @@ def explain_symbol(symbol: str):
         return jsonify({'success': True, 'explanation': ai or report['explanation'],
                         'ai_used': ai is not None})
     except Exception as exc:
-        return _error(exc)
+        return _error(exc, symbol)
 
 
 @analysis_bp.route('/api/analyze/<symbol>/news', methods=['GET'])
@@ -162,4 +180,4 @@ def news_symbol(symbol: str):
             _briefings[key] = (now + _NEWS_TTL, result)
         return jsonify({'success': True, **result})
     except Exception as exc:
-        return _error(exc)
+        return _error(exc, symbol)
