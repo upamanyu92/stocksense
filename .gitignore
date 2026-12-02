@@ -13,3 +13,13 @@ build/
 .coverage
 htmlcov/
 .DS_Store
+
+# Secrets, local config and IDE files
+.env
+.env.*
+!.env.example
+certs/
+*.pem
+*.key
+.idea/
+*.iml
