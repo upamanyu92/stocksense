@@ -89,17 +89,3 @@ class WatchlistDBService:
         except Exception as e:
             print(f"Error clearing watchlist: {e}")
             return False
-
-    @staticmethod
-    def update_display_order(watchlist_id: int, display_order: int) -> bool:
-        """Update display order of a watchlist entry"""
-        db = get_session_manager()
-
-        try:
-            return db.update('''
-                UPDATE watchlists SET display_order = ? WHERE id = ?
-            ''', (display_order, watchlist_id))
-        except Exception as e:
-            print(f"Error updating display order: {e}")
-            return False
-

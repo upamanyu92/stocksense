@@ -526,7 +526,7 @@ async function showAddToWatchlist() {
       padding: 30px;
       max-width: 500px;
       width: 90%;
-      border: 1px solid rgba(0, 212, 255, 0.3);
+      border: 1px solid rgba(59, 130, 246, 0.3);
       box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
     ">
       <h3 style="color: var(--primary-color); margin-bottom: 20px;">
@@ -545,7 +545,7 @@ async function showAddToWatchlist() {
         <div class="autocomplete-dropdown" id="watchlistAutocomplete" style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1001;"></div>
       </div>
       
-      <div id="selectedStockInfo" style="margin-top: 15px; padding: 10px; background: rgba(0, 212, 255, 0.1); border-radius: 8px; display: none;">
+      <div id="selectedStockInfo" style="margin-top: 15px; padding: 10px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; display: none;">
         <p style="margin: 0; color: var(--text-light);">
           <strong>Selected:</strong> <span id="selectedStockName"></span>
         </p>
@@ -876,7 +876,7 @@ async function searchStock(symbol, name) {
       const quote = quotePayload.quote;
       
       searchResults.innerHTML = `
-        <div class="card" style="background: rgba(0, 212, 255, 0.05); margin-top: 15px;">
+        <div class="card" style="background: rgba(59, 130, 246, 0.05); margin-top: 15px;">
           <div class="card-header">
             <h4>${quote.company_name || name} (${quote.security_id || symbol})</h4>
             <div>

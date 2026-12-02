@@ -6,12 +6,10 @@ import logging
 import os
 import queue
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Dict, Any
 
-import yfinance as yf
 
 from app.services.prediction_service import prediction_executor
 from app.utils.yfinance_utils import get_quote_with_retry, get_quote_by_company_name
@@ -45,7 +43,6 @@ class BackgroundWorker:
     def start(self):
         """Start the background worker"""
         if self.running:
-            # logging.warning("Background worker already running")
             return
         
         self.running = True

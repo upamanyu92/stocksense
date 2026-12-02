@@ -1,10 +1,8 @@
 """
 User authentication and watchlist management service.
 """
-from werkzeug.security import check_password_hash
 from flask_login import UserMixin
 from typing import Optional, List, Dict
-from datetime import datetime
 
 from app.db.services.user_service import UserService
 from app.db.services.watchlist_service import WatchlistDBService
@@ -78,19 +76,6 @@ class User(UserMixin):
         """Verify user password"""
         return UserService.verify_password(username, password)
 
-    def is_pro(self) -> bool:
-        """Check if user has pro subscription"""
-        if self.subscription_tier == 'pro':
-            if self.subscription_expires_at:
-                try:
-                    expiry = datetime.fromisoformat(self.subscription_expires_at)
-                    return expiry > datetime.now()
-                except ValueError:
-                    return False
-            return True # No expiry means lifetime pro for now
-        return False
-
-
 class WatchlistService:
     """Service for managing user watchlists"""
     
@@ -130,18 +115,3 @@ class WatchlistService:
         ''', (user_id,))
         
         return rows
-
-    @staticmethod
-    def update_display_order(user_id: int, stock_symbol: str, order: int) -> bool:
-        """Update display order for a stock in watchlist"""
-        db = get_session_manager()
-
-        try:
-            return db.update('''
-                UPDATE watchlists 
-                SET display_order = ?
-                WHERE user_id = ? AND stock_symbol = ?
-            ''', (order, user_id, stock_symbol))
-        except Exception as e:
-            print(f"Error updating display order: {e}")
-            return False

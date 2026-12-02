@@ -36,19 +36,6 @@ class PortfolioService:
         )
 
     @staticmethod
-    def get_holding(user_id: int, stock_symbol: str) -> Optional[Dict[str, Any]]:
-        """Get a single holding."""
-        db = get_session_manager()
-        return db.fetch_one(
-            '''SELECT id, user_id, stock_symbol, company_name, quantity,
-                      avg_buy_price, current_value, invested_value,
-                      pnl, pnl_percent, updated_at
-               FROM portfolio_holdings
-               WHERE user_id = ? AND stock_symbol = ?''',
-            (user_id, stock_symbol),
-        )
-
-    @staticmethod
     def upsert_holding(
         user_id: int,
         stock_symbol: str,
@@ -728,20 +715,3 @@ class PortfolioService:
 # ------------------------------------------------------------------ #
 #  Backward-compatible module-level functions
 # ------------------------------------------------------------------ #
-
-def get_portfolio(user_id: int) -> Dict[str, Any]:
-    """Get portfolio summary with holdings."""
-    summary = PortfolioService.get_portfolio_summary(user_id)
-    holdings = PortfolioService.get_holdings(user_id)
-    return {
-        'user_id': user_id,
-        'holdings': holdings,
-        'summary': summary,
-    }
-
-
-def import_portfolio_csv(user_id: int, csv_content: str) -> bool:
-    """Import portfolio from CSV content."""
-    result = PortfolioService.import_csv(user_id, csv_content)
-    return result.get('success', False)
-

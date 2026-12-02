@@ -3,7 +3,7 @@ Symbol normalization utilities - handles ticker normalization,
 exchange suffix management, and input validation for market symbols.
 """
 import re
-from typing import Optional, Tuple
+from typing import Tuple
 
 
 # Exchange suffix mappings

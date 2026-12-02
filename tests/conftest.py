@@ -5,6 +5,7 @@ import pytest
 from flask import Flask
 from flask_login import LoginManager, UserMixin
 
+from app.api.analysis_routes import analysis_bp
 from app.api.auth_routes import auth_bp
 from app.api.dashboard_routes import dashboard_bp
 from app.api.portfolio_routes import portfolio_bp
@@ -176,7 +177,7 @@ def _init_test_db(db_path: Path) -> None:
             theme TEXT DEFAULT 'dark',
             onboarding_completed INTEGER DEFAULT 0,
             onboarding_step TEXT DEFAULT 'welcome',
-            default_llm TEXT DEFAULT 'ollama',
+            default_llm TEXT DEFAULT 'claude_cli',
             notifications_enabled INTEGER DEFAULT 1,
             email_digest_enabled INTEGER DEFAULT 0,
             risk_tolerance TEXT DEFAULT 'moderate',
@@ -372,6 +373,7 @@ def app(monkeypatch, tmp_path):
     flask_app.register_blueprint(portfolio_bp)
     flask_app.register_blueprint(settings_bp)
     flask_app.register_blueprint(system_bp)
+    flask_app.register_blueprint(analysis_bp)
 
     @flask_app.route("/health")
     def health():

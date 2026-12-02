@@ -21,7 +21,7 @@ class Config:
     # Flask settings
     FLASK_HOST = '0.0.0.0'  # nosec B104 – intentional: containerised deployment requires all-interface binding
     FLASK_PORT = int(os.getenv('FLASK_PORT', 5005))
-    OLLAMA_MODEL = os.getenv('OLLAMA_MODEL_NAME', 'phi4-mini')
+    CLAUDE_MODEL = os.getenv('CLAUDE_MODEL', 'sonnet')
 
     @classmethod
     def ensure_directories(cls):
@@ -30,13 +30,18 @@ class Config:
         os.makedirs(cls.MODEL_DIR, exist_ok=True)
 
     @classmethod
-    def initialize_ollama(cls):
-        """Initialize Ollama local LLM"""
-        from app.models.ollama_model import initialize_model
+    def check_llm(cls) -> bool:
+        """Log whether the local Claude CLI is ready. Never raises."""
+        import logging
         try:
-            initialize_model()
-            return True
+            from app.ai import get_claude_cli
+            status = get_claude_cli().status()
+            if status['available']:
+                logging.info(f"Claude CLI ready: {status['detail']}")
+            else:
+                logging.warning(f"Claude CLI not available ({status['detail']}). "
+                                "AI explanations will use built-in templates.")
+            return status['available']
         except Exception as e:
-            import logging
-            logging.warning(f"Failed to initialize Ollama: {e}. Predictions may not work until Ollama is running.")
+            logging.warning(f"Claude CLI check failed: {e}")
             return False

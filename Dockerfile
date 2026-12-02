@@ -5,13 +5,11 @@ WORKDIR /app
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
     pkg-config \
-    libhdf5-dev \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy all requirements files first to leverage Docker cache
 COPY requirements*.txt ./
-#RUN pip install --cache-dir=/root/.cache/pip -r requirements.txt
 RUN pip install -r requirements.txt
 
 # Copy entrypoint script first and make it executable
@@ -28,3 +26,5 @@ RUN mkdir -p /app/data /app/app/db
 ENV PYTHONPATH=/app
 
 ENTRYPOINT ["/app/entrypoint.sh"]
+
+CMD ["python3", "-m", "app.main"]

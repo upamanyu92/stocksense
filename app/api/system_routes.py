@@ -1,13 +1,11 @@
 """
 System monitoring and management API routes
 """
-import json
 import logging
 import os
-import time
 from datetime import datetime
 
-from flask import Blueprint, jsonify, request, Response, render_template
+from flask import Blueprint, jsonify, request, render_template
 from flask_login import login_required
 
 from app.services.background_worker import background_worker
@@ -196,18 +194,6 @@ def _load_worker_state() -> bool:
     return bool(cfg.get('background_worker_enabled', False))
 
 
-@system_bp.route('/background_worker/status')
-@login_required
-def background_worker_status():
-    """Get background worker status stream"""
-    def event_stream():
-        while True:
-            status = background_worker.get_status()
-            yield f"data: {json.dumps(status)}\n\n"
-            time.sleep(2)
-    return Response(event_stream(), mimetype="text/event-stream")
-
-
 @system_bp.route('/background-status', methods=['GET'])
 def background_status():
     """Return real-time status of background worker"""
@@ -234,144 +220,33 @@ def integrations_status():
     if not user or not user.is_admin:
         return jsonify({'error': 'Admin access required'}), 403
 
-    import importlib.util
-    import os
-    import requests as _req
-
     results = []
     now = datetime.now().isoformat()
 
     # ------------------------------------------------------------------
-    # 1. GitHub Copilot AI (OpenAI-compatible endpoint)
+    # 1. Claude CLI (the only LLM backend)
     # ------------------------------------------------------------------
     try:
-        github_token = os.getenv('GITHUB_TOKEN', '')
-        copilot_model = os.getenv('COPILOT_MODEL', 'gpt-4o')
-        openai_installed = importlib.util.find_spec('openai') is not None
-
-        if not github_token:
-            results.append({
-                'name': 'Copilot AI',
-                'key': 'copilot',
-                'online': False,
-                'detail': 'GITHUB_TOKEN not set',
-                'checked_at': now,
-            })
-        elif not openai_installed:
-            results.append({
-                'name': 'Copilot AI',
-                'key': 'copilot',
-                'online': False,
-                'detail': 'openai package not installed',
-                'checked_at': now,
-            })
-        else:
-            from app.agents.copilot_agent import CopilotClient
-            client = CopilotClient()
-            available = client.is_available()
-            results.append({
-                'name': 'Copilot AI',
-                'key': 'copilot',
-                'online': available,
-                'detail': f'Token set, model={copilot_model}' if available else 'Endpoint unreachable',
-                'checked_at': now,
-            })
+        from app.ai import get_claude_cli
+        cli = get_claude_cli().status()
+        results.append({
+            'name': 'Claude CLI (local LLM)',
+            'key': 'claude_cli',
+            'online': cli['available'],
+            'detail': cli['detail'],
+            'checked_at': now,
+        })
     except Exception as exc:
         results.append({
-            'name': 'Copilot AI',
-            'key': 'copilot',
+            'name': 'Claude CLI (local LLM)',
+            'key': 'claude_cli',
             'online': False,
             'detail': f'Check failed: {str(exc)[:100]}',
             'checked_at': now,
         })
 
     # ------------------------------------------------------------------
-    # 3. Google Gemini AI
-    # ------------------------------------------------------------------
-    try:
-        gemini_key = os.getenv('GEMINI_API_KEY', '')
-        gemini_model = os.getenv('GEMINI_MODEL_NAME', '')
-
-        if not gemini_key:
-            results.append({
-                'name': 'Google Gemini AI',
-                'key': 'gemini',
-                'online': False,
-                'detail': 'GEMINI_API_KEY not set',
-                'checked_at': now,
-            })
-        else:
-            # Probe the Gemini REST API with a minimal models list call
-            probe_url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models"
-                f"?key={gemini_key}"
-            )
-            resp = _req.get(probe_url, timeout=10)
-            if resp.status_code == 200:
-                results.append({
-                    'name': 'Google Gemini AI',
-                    'key': 'gemini',
-                    'online': True,
-                    'detail': f'Reachable – model={gemini_model or "default"}',
-                    'checked_at': now,
-                })
-            else:
-                results.append({
-                    'name': 'Google Gemini AI',
-                    'key': 'gemini',
-                    'online': False,
-                    'detail': f'API returned HTTP {resp.status_code}',
-                    'checked_at': now,
-                })
-    except Exception as exc:
-        results.append({
-            'name': 'Google Gemini AI',
-            'key': 'gemini',
-            'online': False,
-            'detail': f'Connection error: {str(exc)[:100]}',
-            'checked_at': now,
-        })
-
-    # ------------------------------------------------------------------
-    # 4. Ollama Local LLM
-    # ------------------------------------------------------------------
-    try:
-        from app.config.ollama_config import OllamaConfig
-
-        resp = _req.get(f"{OllamaConfig.OLLAMA_HOST}/api/tags", timeout=5)
-        if resp.status_code == 200:
-            models = [m.get('name', '') for m in resp.json().get('models', [])]
-            model_found = any(OllamaConfig.MODEL_NAME in m for m in models)
-            results.append({
-                'name': 'Ollama Local LLM',
-                'key': 'ollama',
-                'online': True,
-                'detail': (
-                    f'Running – model={OllamaConfig.MODEL_NAME} ✓'
-                    if model_found
-                    else f'Running – model={OllamaConfig.MODEL_NAME} not pulled yet'
-                ),
-                'checked_at': now,
-            })
-        else:
-            results.append({
-                'name': 'Ollama Local LLM',
-                'key': 'ollama',
-                'online': False,
-                'detail': f'Ollama returned HTTP {resp.status_code}',
-                'checked_at': now,
-            })
-    except Exception as exc:
-        results.append({
-            'name': 'Ollama Local LLM',
-            'key': 'ollama',
-            'online': False,
-            'detail': f'Not reachable at {OllamaConfig.OLLAMA_HOST}: {str(exc)[:80]}',
-            'checked_at': now,
-        })
-
-    # ------------------------------------------------------------------
-    # 5. YFinance (Yahoo Finance)
+    # 2. YFinance (Yahoo Finance)
     # ------------------------------------------------------------------
     try:
         import yfinance as yf

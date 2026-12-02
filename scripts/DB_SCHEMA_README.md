@@ -175,13 +175,7 @@ python scripts/init_db_schema.py --reset
 python scripts/init_db_schema.py --reset --no-preserve-users
 ```
 
-## Migration from Old Scripts
+## Replaced scripts
 
-This script consolidates functionality from:
-- `create_db.py` - Basic table creation
-- `load_stk_to_db.py` - STK data loading
-- `migrate_schema.py` - Schema migrations
-- `reset_db.py` - Database reset
-
-You can now use a single script for all database management tasks.
-
+`init_db_schema.py` replaces the old `create_db.py`, `load_stk_to_db.py`, schema-migration and reset scripts, which
+have been removed.

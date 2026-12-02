@@ -3,7 +3,7 @@ Chat service for managing conversations and learning
 """
 import json
 from datetime import datetime
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional
 import logging
 
 from app.db.session_manager import get_session_manager
@@ -197,67 +197,3 @@ class ChatService:
             'updated_at': row['updated_at']
         }
     
-    @staticmethod
-    def save_learning_pattern(
-        context_type: str,
-        question_pattern: str,
-        response_template: str
-    ):
-        """Save a learned response pattern"""
-        db = get_session_manager()
-
-        created_at = datetime.now().isoformat()
-        
-        db.insert('''
-            INSERT INTO chat_agent_learning
-            (context_type, question_pattern, response_template, created_at)
-            VALUES (?, ?, ?, ?)
-        ''', (context_type, question_pattern, response_template, created_at))
-
-    @staticmethod
-    def update_pattern_success(pattern_id: int, success: bool):
-        """Update success/failure count for a learned pattern"""
-        db = get_session_manager()
-
-        last_used = datetime.now().isoformat()
-        
-        # Use parameterized query with field selection
-        if success:
-            db.update('''
-                UPDATE chat_agent_learning
-                SET success_count = success_count + 1, last_used = ?
-                WHERE id = ?
-            ''', (last_used, pattern_id))
-        else:
-            db.update('''
-                UPDATE chat_agent_learning
-                SET failure_count = failure_count + 1, last_used = ?
-                WHERE id = ?
-            ''', (last_used, pattern_id))
-
-    @staticmethod
-    def get_best_patterns(context_type: str, limit: int = 5) -> List[Dict]:
-        """Get best performing patterns for a context type"""
-        db = get_session_manager()
-
-        rows = db.fetch_all('''
-            SELECT id, question_pattern, response_template, success_count, failure_count
-            FROM chat_agent_learning
-            WHERE context_type = ?
-            ORDER BY (success_count * 1.0 / NULLIF(success_count + failure_count, 0)) DESC
-            LIMIT ?
-        ''', (context_type, limit))
-        
-        patterns = []
-        for row in rows:
-            patterns.append({
-                'id': row['id'],
-                'question_pattern': row['question_pattern'],
-                'response_template': row['response_template'],
-                'success_count': row['success_count'],
-                'failure_count': row['failure_count']
-            })
-        
-        return patterns
-
-

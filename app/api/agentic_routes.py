@@ -6,7 +6,7 @@ This module provides HTTP endpoints to access the agentic prediction functionali
 from flask import Blueprint, request, jsonify
 import logging
 
-from app.agents import PredictionCoordinator
+from app.quant.pipeline import PredictionCoordinator
 
 # Create blueprint
 agentic_api = Blueprint('agentic_api', __name__, url_prefix='/api/agentic')
@@ -124,31 +124,6 @@ def feedback():
         }), 500
 
 
-@agentic_api.route('/performance', methods=['GET'])
-def performance():
-    """
-    Get performance report for the agentic system.
-    
-    Returns:
-        JSON with performance metrics
-    """
-    try:
-        coordinator = get_coordinator()
-        report = coordinator.get_performance_report()
-        
-        return jsonify({
-            'success': True,
-            'data': report
-        }), 200
-        
-    except Exception as e:
-        logging.error(f"Performance report error: {str(e)}", exc_info=True)
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
-
-
 @agentic_api.route('/health', methods=['GET'])
 def health():
     """
@@ -180,9 +155,3 @@ def health():
             'error': str(e)
         }), 500
 
-
-# Register blueprint helper
-def register_agentic_api(app):
-    """Register the agentic API blueprint with a Flask app"""
-    app.register_blueprint(agentic_api)
-    logging.info("Agentic API registered at /api/agentic")

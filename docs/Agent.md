@@ -4,11 +4,13 @@
 Ship safe, reproducible finance-model improvements that are test-backed, leakage-resistant, and production-ready.
 
 ## Scope Map
-- `app/agents/`: training/inference orchestration and evaluation flow.
+- `app/quant/pipeline/`: training/inference orchestration and evaluation flow.
 - `app/services/`: data/provider integrations and feature pipelines.
 - `app/api/`: prediction/backtest request surface and response contracts.
-- `app/models/`, `app/model/`: model artifacts and persistence.
-- `tests/`: `api/`, `agents/`, `integration/` validation.
+- `app/quant/`: calculations only, no AI (ranges, results days, scores, track record, portfolio facts).
+- `app/ai/`: every Claude call (explanations, news briefing, portfolio commentary, chat), grounding-checked.
+- `app/models/`: `forecast_model.predict_with_details`, the engine-backed legacy prediction shape.
+- `tests/`: `quant/`, `pipeline/`, `ai/`, `api/`, `ui/`, plus `test_layers.py` for the layer boundary.
 - `scripts/`: scheduled jobs, schema/init, and ops tooling.
 
 ## Core Guardrails
@@ -83,9 +85,9 @@ Ship safe, reproducible finance-model improvements that are test-backed, leakage
 
 ## Validation Commands
 ```zsh
-pytest tests/agents -q
+pytest tests/pipeline -q
 pytest tests/api -q
-pytest tests/integration -q
+pytest tests/quant -q
 pytest -q
 ```
 

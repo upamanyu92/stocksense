@@ -109,33 +109,3 @@ def remove_from_watchlist():
             'error': 'Failed to remove stock from watchlist'
         }), 500
 
-
-@watchlist_bp.route('/reorder', methods=['POST'])
-@login_required
-def reorder_watchlist():
-    """Update display order of stocks in watchlist"""
-    data = request.get_json()
-    items = data.get('items', [])
-    
-    try:
-        for item in items:
-            WatchlistService.update_display_order(
-                current_user.id,
-                item['stock_symbol'],
-                item['order']
-            )
-        
-        return jsonify({
-            'success': True,
-            'message': 'Watchlist order updated'
-        }), 200
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
-
-
-def get_user_watchlist_stocks(user_id):
-    """Return a list of stock objects in the user's watchlist for internal use."""
-    return WatchlistService.get_watchlist(user_id)

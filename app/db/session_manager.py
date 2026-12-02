@@ -304,18 +304,6 @@ class DatabaseSessionManager:
             finally:
                 self.release_connection(conn)
 
-    def close_all(self):
-        """Close all connections in the pool"""
-        while not self._connection_pool.empty():
-            try:
-                conn = self._connection_pool.get_nowait()
-                conn.close()
-            except Empty:
-                break
-            except Exception as e:
-                logger.error(f"Error closing connection: {e}")
-
-
 # Global session manager instance
 _session_manager: Optional[DatabaseSessionManager] = None
 _manager_lock = threading.Lock()
@@ -334,46 +322,4 @@ def get_session_manager() -> DatabaseSessionManager:
             if _session_manager is None:
                 _session_manager = DatabaseSessionManager()
     return _session_manager
-
-
-# Convenience functions
-def get_db_session():
-    """Get a database session context manager"""
-    return get_session_manager().get_session()
-
-
-def execute_query(query: str, args: tuple = (), commit: bool = False, fetch: str = None) -> Any:
-    """Execute a query through the session manager"""
-    return get_session_manager().execute(query, args, commit, fetch=fetch)
-
-
-def fetch_one(query: str, args: tuple = ()) -> Optional[Dict[str, Any]]:
-    """Fetch a single row through the session manager"""
-    return get_session_manager().fetch_one(query, args)
-
-
-def fetch_all(query: str, args: tuple = ()) -> List[Dict[str, Any]]:
-    """Fetch all rows through the session manager"""
-    return get_session_manager().fetch_all(query, args)
-
-
-def insert(query: str, args: tuple = ()) -> Optional[int]:
-    """Insert a row through the session manager"""
-    return get_session_manager().insert(query, args)
-
-
-def update(query: str, args: tuple = ()) -> bool:
-    """Update rows through the session manager"""
-    return get_session_manager().update(query, args)
-
-
-def delete(query: str, args: tuple = ()) -> bool:
-    """Delete rows through the session manager"""
-    return get_session_manager().delete(query, args)
-
-
-def execute_transaction(operations: List[tuple]) -> bool:
-    """Execute a transaction through the session manager"""
-    return get_session_manager().execute_transaction(operations)
-
 

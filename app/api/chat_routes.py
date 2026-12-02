@@ -5,7 +5,7 @@ from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 import logging
 
-from app.agents.chat_agent import ChatAgent
+from app.ai.assistant import ChatAgent
 from app.db.services.chat_service import ChatService
 
 logger = logging.getLogger(__name__)
@@ -213,26 +213,6 @@ def get_agent_stats():
     except Exception as e:
         logger.error(f"Error fetching agent stats: {e}", exc_info=True)
         return jsonify({'error': 'Failed to fetch agent stats'}), 500
-
-
-@chat_bp.route('/clear-history', methods=['DELETE'])
-@login_required
-def clear_history():
-    """
-    Clear conversation history for current user.
-    WARNING: This cannot be undone.
-    """
-    try:
-        # This would require implementing a delete method in ChatService
-        # For now, return not implemented
-        return jsonify({
-            'success': False,
-            'message': 'Clear history feature coming soon'
-        }), 501
-    
-    except Exception as e:
-        logger.error(f"Error clearing history: {e}", exc_info=True)
-        return jsonify({'error': 'Failed to clear history'}), 500
 
 
 # Initialize chat tables on blueprint registration

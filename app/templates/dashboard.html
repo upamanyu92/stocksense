@@ -1,26 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>StockSense Dashboard</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% extends 'base.html' %}
+{% block title %}Operations — StockSense{% endblock %}
+{% block vendor_css %}<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">{% endblock %}
+{% block page_class %}page-legacy{% endblock %}
+{% block head %}
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --primary-color: #00d4ff;
-      --secondary-color: #1a1a2e;
-      --accent-color: #ff006e;
-      --bg-dark: #0f0f1e;
-      --bg-darker: #0a0a15;
-      --bg-card: #16213e;
-      --text-light: #e0e0e0;
-      --text-muted: #8b8b9a;
-      --success-color: #00ff87;
-      --warning-color: #ffaa00;
-      --danger-color: #ff006e;
+      --primary-color: var(--color-ai);
+      --secondary-color: var(--bg-elevated);
+      --accent-color: var(--color-loss);
+      --bg-dark: var(--bg-deep);
+      --bg-darker: var(--bg-deep);
+      --text-light: var(--text-primary);
+      --text-muted: var(--text-secondary);
+      --success-color: var(--color-profit);
+      --warning-color: var(--color-warning);
+      --danger-color: var(--color-loss);
     }
     
     * {
@@ -33,31 +29,30 @@
     
     /* Cross-browser support for CSS custom properties fallback */
     html {
-      --primary-color: #00d4ff;
-      --secondary-color: #1a1a2e;
-      --accent-color: #ff006e;
-      --bg-dark: #0f0f1e;
-      --bg-darker: #0a0a15;
-      --bg-card: #16213e;
-      --text-light: #e0e0e0;
-      --text-muted: #8b8b9a;
-      --success-color: #00ff87;
-      --warning-color: #ffaa00;
-      --danger-color: #ff006e;
+      --primary-color: var(--color-ai);
+      --secondary-color: var(--bg-elevated);
+      --accent-color: var(--color-loss);
+      --bg-dark: var(--bg-deep);
+      --bg-darker: var(--bg-deep);
+      --text-light: var(--text-primary);
+      --text-muted: var(--text-secondary);
+      --success-color: var(--color-profit);
+      --warning-color: var(--color-warning);
+      --danger-color: var(--color-loss);
     }
     
     body {
-      background: linear-gradient(135deg, var(--bg-darker) 0%, var(--bg-dark) 100%);
+      background: var(--bg-oled);
       color: var(--text-light);
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: var(--font-sans);
       min-height: 100vh;
     }
     
     /* Header */
     .header {
-      background: rgba(26, 26, 46, 0.95);
+      background: var(--bg-header);
       backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.2);
       padding: 15px 0;
       position: sticky;
       top: 0;
@@ -78,7 +73,7 @@
       font-size: 1.8rem;
       font-weight: bold;
       color: var(--primary-color);
-      text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+      text-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
     }
     
     .nav-links {
@@ -96,7 +91,7 @@
     }
     
     .nav-link:hover {
-      background: rgba(0, 212, 255, 0.1);
+      background: rgba(59, 130, 246, 0.1);
       color: var(--primary-color);
     }
     
@@ -126,7 +121,7 @@
     }
     
     .btn-logout {
-      background: linear-gradient(135deg, var(--danger-color) 0%, #cc0055 100%);
+      background: linear-gradient(135deg, var(--danger-color) 0%, #e63946 100%);
       border: none;
       color: white;
       padding: 8px 20px;
@@ -145,9 +140,9 @@
       -moz-transform: translateY(-2px);
       -ms-transform: translateY(-2px);
       transform: translateY(-2px);
-      -webkit-box-shadow: 0 5px 15px rgba(255, 0, 110, 0.4);
-      -moz-box-shadow: 0 5px 15px rgba(255, 0, 110, 0.4);
-      box-shadow: 0 5px 15px rgba(255, 0, 110, 0.4);
+      -webkit-box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+      -moz-box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+      box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
     }
     
     /* Container */
@@ -159,8 +154,8 @@
     
     /* Cards */
     .card {
-      background: rgba(22, 33, 62, 0.9);
-      border: 1px solid rgba(0, 212, 255, 0.1);
+      background: var(--bg-card);
+      border: 1px solid rgba(59, 130, 246, 0.1);
       -webkit-border-radius: 15px;
       -moz-border-radius: 15px;
       border-radius: 15px;
@@ -186,7 +181,7 @@
     }
     
     .card:hover {
-      border-color: rgba(0, 212, 255, 0.3);
+      border-color: rgba(59, 130, 246, 0.3);
       -webkit-box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
       -moz-box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
@@ -201,7 +196,7 @@
       justify-content: space-between;
       align-items: center;
       padding-bottom: 10px;
-      border-bottom: 2px solid rgba(0, 212, 255, 0.2);
+      border-bottom: 2px solid rgba(59, 130, 246, 0.2);
     }
     
     /* Fix for dark text on dark backgrounds */
@@ -231,7 +226,7 @@
 
     /* Progress Section */
     .progress-section {
-      background: rgba(0, 212, 255, 0.05);
+      background: rgba(59, 130, 246, 0.05);
       padding: 15px;
       border-radius: 10px;
       border-left: 4px solid var(--primary-color);
@@ -303,7 +298,7 @@
     .spinner {
       width: 18px;
       height: 18px;
-      border: 2px solid rgba(0, 212, 255, 0.2);
+      border: 2px solid rgba(59, 130, 246, 0.2);
       border-top: 2px solid var(--primary-color);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -323,12 +318,12 @@
     }
     
     .custom-table th {
-      background: rgba(0, 212, 255, 0.1);
+      background: rgba(59, 130, 246, 0.1);
       color: var(--primary-color);
       padding: 12px;
       text-align: left;
       font-weight: 600;
-      border-bottom: 2px solid rgba(0, 212, 255, 0.2);
+      border-bottom: 2px solid rgba(59, 130, 246, 0.2);
     }
     
     .custom-table td {
@@ -338,12 +333,12 @@
     }
     
     .custom-table tr:hover td {
-      background: rgba(0, 212, 255, 0.05);
+      background: rgba(59, 130, 246, 0.05);
     }
     
     /* Buttons */
     .btn-custom {
-      background: linear-gradient(135deg, var(--primary-color) 0%, #0099cc 100%);
+      background: linear-gradient(135deg, var(--primary-color) 0%, #2563eb 100%);
       border: none;
       color: white;
       padding: 8px 16px;
@@ -356,7 +351,7 @@
       -moz-transition: all 0.3s ease;
       -o-transition: all 0.3s ease;
       transition: all 0.3s ease;
-      box-shadow: 0 4px 10px rgba(0, 212, 255, 0.2);
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
     }
     
     .btn-custom:hover {
@@ -364,9 +359,9 @@
       -moz-transform: translateY(-2px);
       -ms-transform: translateY(-2px);
       transform: translateY(-2px);
-      -webkit-box-shadow: 0 6px 15px rgba(0, 212, 255, 0.4);
-      -moz-box-shadow: 0 6px 15px rgba(0, 212, 255, 0.4);
-      box-shadow: 0 6px 15px rgba(0, 212, 255, 0.4);
+      -webkit-box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4);
+      -moz-box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4);
+      box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4);
     }
     
     .btn-custom:active {
@@ -376,17 +371,12 @@
       transform: translateY(0);
     }
     
-    .btn-danger-custom {
-      background: linear-gradient(135deg, var(--danger-color) 0%, #cc0055 100%);
-    }
-    
-    .btn-warning-custom {
-      background: linear-gradient(135deg, var(--warning-color) 0%, #cc8800 100%);
-    }
-    
-    .btn-success-custom {
-      background: linear-gradient(135deg, var(--success-color) 0%, #00cc6a 100%);
-    }
+    /* Tinted action buttons, same palette as the rest of the app */
+    .btn-danger-custom { background: var(--bad-soft); color: var(--bad); box-shadow: inset 0 0 0 1px rgba(255, 71, 87, 0.35); }
+    .btn-warning-custom { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.35); }
+    .btn-success-custom { background: var(--good-soft); color: var(--good); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35); }
+    .btn-danger-custom:hover, .btn-warning-custom:hover, .btn-success-custom:hover { filter: brightness(1.15); box-shadow: none; }
+    .btn-danger-custom, .btn-warning-custom, .btn-success-custom { border: none; padding: 8px 16px; border-radius: 8px; font-weight: 500; cursor: pointer; }
     
     /* Search Box */
     .search-container {
@@ -398,7 +388,7 @@
       width: 100%;
       padding: 12px 40px 12px 15px;
       background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(0, 212, 255, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.2);
       -webkit-border-radius: 10px;
       -moz-border-radius: 10px;
       border-radius: 10px;
@@ -414,7 +404,7 @@
       outline: none;
       background: rgba(255, 255, 255, 0.1);
       border-color: var(--primary-color);
-      box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
     }
     
     .search-input::placeholder {
@@ -435,8 +425,8 @@
       top: 100%;
       left: 0;
       right: 0;
-      background: rgba(22, 33, 62, 0.98);
-      border: 1px solid rgba(0, 212, 255, 0.3);
+      background: var(--bg-card);
+      border: 1px solid rgba(59, 130, 246, 0.3);
       border-radius: 10px;
       max-height: 300px;
       overflow-y: auto;
@@ -457,7 +447,7 @@
     }
     
     .autocomplete-item:hover, .autocomplete-item.active {
-      background: rgba(0, 212, 255, 0.1);
+      background: rgba(59, 130, 246, 0.1);
       color: var(--primary-color);
     }
     
@@ -694,7 +684,7 @@
       color: white;
       font-size: 24px;
       cursor: pointer;
-      box-shadow: 0 4px 20px rgba(0, 212, 255, 0.5);
+      box-shadow: 0 4px 20px rgba(59, 130, 246, 0.5);
       transition: all 0.3s ease;
       display: flex;
       align-items: center;
@@ -703,7 +693,7 @@
     
     .chat-toggle-btn:hover {
       transform: scale(1.1);
-      box-shadow: 0 6px 30px rgba(0, 212, 255, 0.7);
+      box-shadow: 0 6px 30px rgba(59, 130, 246, 0.7);
     }
     
     .chat-notification-badge {
@@ -733,7 +723,7 @@
       display: none;
       flex-direction: column;
       overflow: hidden;
-      border: 1px solid rgba(0, 212, 255, 0.3);
+      border: 1px solid rgba(59, 130, 246, 0.3);
     }
     
     .chat-widget.open {
@@ -755,7 +745,7 @@
     .chat-header {
       background: linear-gradient(135deg, var(--secondary-color), var(--bg-darker));
       padding: 15px 20px;
-      border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.2);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -836,7 +826,7 @@
     }
     
     .chat-message.user .message-bubble {
-      background: linear-gradient(135deg, var(--primary-color), #0099cc);
+      background: linear-gradient(135deg, var(--primary-color), #2563eb);
       color: white;
       border-bottom-right-radius: 4px;
     }
@@ -844,7 +834,7 @@
     .chat-message.agent .message-bubble {
       background: var(--bg-card);
       color: var(--text-light);
-      border: 1px solid rgba(0, 212, 255, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.2);
       border-bottom-left-radius: 4px;
     }
     
@@ -857,7 +847,7 @@
     .chat-input-container {
       padding: 15px;
       background: var(--bg-darker);
-      border-top: 1px solid rgba(0, 212, 255, 0.2);
+      border-top: 1px solid rgba(59, 130, 246, 0.2);
       display: flex;
       gap: 10px;
     }
@@ -865,7 +855,7 @@
     .chat-input {
       flex: 1;
       background: var(--bg-card);
-      border: 1px solid rgba(0, 212, 255, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.2);
       border-radius: 25px;
       padding: 10px 15px;
       color: var(--text-light);
@@ -876,7 +866,7 @@
     
     .chat-input:focus {
       border-color: var(--primary-color);
-      box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
     }
     
     .chat-send-btn {
@@ -894,7 +884,7 @@
     }
     
     .chat-send-btn:hover {
-      background: #00b8e6;
+      background: #2563eb;
       transform: scale(1.05);
     }
     
@@ -955,40 +945,21 @@
       }
     }
   </style>
-</head>
+{% endblock %}
 
-<body>
-  <!-- Header -->
-  <div class="header">
-    <div class="header-content">
-      <div class="logo">
-        <i class="fas fa-chart-line"></i> StockSense
-      </div>
-      <div class="nav-links">
-        <a href="{{ url_for('dashboard.user_dashboard') }}" class="nav-link">
-          <i class="fas fa-home"></i> Dashboard
-        </a>
-        <a href="{{ url_for('dashboard.stocks_list') }}" class="nav-link">
-          <i class="fas fa-list"></i> All Stocks
-        </a>
-      </div>
-      <div class="user-info">
-        <span class="user-name">
-          <i class="fas fa-user-circle"></i> {{ username }}
-        </span>
-        <span class="uptime-info">
-          <i class="fas fa-clock"></i> Uptime: <span id="appUptime">Loading...</span>
-        </span>
-        <span class="uptime-info" id="connectionStatus">
-          <i class="fas fa-circle" style="color: var(--warning-color);"></i> Connecting...
-        </span>
-        <a href="{{ url_for('auth.logout') }}" class="btn-logout">
-          <i class="fas fa-sign-out-alt"></i> Logout
-        </a>
-      </div>
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Operations</h1>
+      <p class="page-lead">Background data jobs, your watchlist and stock search.</p>
+    </div>
+    <div class="ops-status">
+      <span class="uptime-info"><i class="fas fa-clock"></i> Uptime: <span id="appUptime">Loading...</span></span>
+      <span class="uptime-info" id="connectionStatus">
+        <i class="fas fa-circle" style="color: var(--warning-color);"></i> Connecting...
+      </span>
     </div>
   </div>
-
   <div class="dashboard-container">
     <!-- Disk Space Warning (shown when low) -->
     <div id="diskWarning" class="disk-warning" style="display: none;">
@@ -1010,10 +981,10 @@
         <span><i class="fas fa-tasks"></i> Current Operations</span>
         <div>
           <span class="status-badge status-complete" id="systemStatus">System Ready</span>
-          <button class="btn-success-custom btn-sm" onclick="startBackgroundWorker()" style="margin-left: 10px;">
+          <button class="btn-custom btn-success-custom btn-sm" onclick="startBackgroundWorker()" style="margin-left: 10px;">
             <i class="fas fa-play"></i> Start Worker
           </button>
-          <button class="btn-danger-custom btn-sm" onclick="stopBackgroundWorker()">
+          <button class="btn-custom btn-danger-custom btn-sm" onclick="stopBackgroundWorker()">
             <i class="fas fa-stop"></i> Stop Worker
           </button>
         </div>
@@ -1203,10 +1174,11 @@
       <span class="chat-notification-badge" id="chatNotificationBadge">1</span>
     </button>
   </div>
+{% endblock %}
 
+{% block scripts %}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ url_for('static', filename='charts.js') }}"></script>
   <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
   <script src="{{ url_for('static', filename='chat.js') }}"></script>
-</body>
-</html>
+{% endblock %}

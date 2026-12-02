@@ -1,11 +1,7 @@
-from typing import Optional, Dict, Any, List
-from app.db.services.alert_service import create_alert as db_create_alert, list_alerts as db_list_alerts, get_alert as db_get_alert, insert_notification as db_insert_notification
-from app.models.gemini_model import predict_with_details
+from typing import Optional, Dict, Any
+from app.db.services.alert_service import list_alerts as db_list_alerts, insert_notification as db_insert_notification
+from app.models.forecast_model import predict_with_details
 from app.db.db_executor import fetch_one
-
-
-def create_alert(symbol: str, condition_type: str, condition_value: float, min_confidence: float = 0.0, user_id: Optional[int] = None) -> int:
-    return db_create_alert(symbol=symbol, condition_type=condition_type, condition_value=condition_value, min_confidence=min_confidence, user_id=user_id)
 
 
 def list_alerts(symbol: Optional[str] = None):
@@ -30,7 +26,7 @@ def _fallback_prediction_from_db(symbol: str) -> Optional[Dict[str, Any]]:
 
 
 def evaluate_alert(alert: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Evaluate a single alert using Gemini predictions, with DB fallback."""
+    """Evaluate a single alert using engine forecasts, with DB fallback."""
     symbol = alert.get('symbol')
     condition_type = alert.get('condition_type')
     condition_value = float(alert.get('condition_value', 0.0))

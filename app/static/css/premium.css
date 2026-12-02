@@ -32,97 +32,8 @@
 /* ==========================================================================
    1. CSS Variables & Reset
    ========================================================================== */
-:root {
-  /* Core palette */
-  --color-profit: #00ff87;
-  --color-loss: #ff4757;
-  --color-ai: #3b82f6;
-  --color-premium: #ffd700;
-  --color-warning: #ffaa00;
-
-  /* Backgrounds */
-  --bg-oled: #000000;
-  --bg-deep: #0a0a0f;
-  --bg-surface: #101018;
-  --bg-card: #14141f;
-  --bg-card-hover: #1a1a2a;
-  --bg-elevated: #1e1e2e;
-  --bg-sidebar: #08080e;
-  --bg-header: rgba(10, 10, 15, 0.82);
-
-  /* Glass */
-  --glass-bg: rgba(20, 20, 31, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.06);
-  --glass-blur: 18px;
-
-  /* Text */
-  --text-primary: #f0f0f5;
-  --text-secondary: #a0a0b8;
-  --text-muted: #5c5c72;
-  --text-inverse: #0a0a0f;
-
-  /* Borders & Rings */
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --border-card: rgba(255, 255, 255, 0.07);
-  --ring-focus: rgba(59, 130, 246, 0.45);
-
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.65);
-  --shadow-glow-profit: 0 0 20px rgba(0, 255, 135, 0.15);
-  --shadow-glow-loss: 0 0 20px rgba(255, 71, 87, 0.15);
-  --shadow-glow-ai: 0 0 24px rgba(59, 130, 246, 0.2);
-  --shadow-glow-premium: 0 0 24px rgba(255, 215, 0, 0.18);
-
-  /* Gradients */
-  --gradient-profit: linear-gradient(135deg, #00ff87, #00c9ff);
-  --gradient-loss: linear-gradient(135deg, #ff4757, #ff6b81);
-  --gradient-ai: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  --gradient-premium: linear-gradient(135deg, #ffd700, #ff9f00);
-  --gradient-card: linear-gradient(160deg, rgba(255, 255, 255, 0.04) 0%, transparent 100%);
-  --gradient-hero: linear-gradient(145deg, #0a0a0f 0%, #0d1117 50%, #0a0a0f 100%);
-  --gradient-heatmap-breadth: linear-gradient(
-    90deg,
-    var(--color-loss) 0%,
-    var(--color-warning) 45%,
-    var(--color-profit) 100%
-  );
-  --heatmap-shimmer-duration: 4.5s;
-
-  /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-pill: 999px;
-
-  /* Spacing scale */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-
-  /* Sidebar */
-  --sidebar-width-expanded: 240px;
-  --sidebar-width-collapsed: 72px;
-
-  /* Transitions */
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-fast: 0.18s var(--ease-out-expo);
-  --transition-base: 0.3s var(--ease-out-expo);
-  --transition-slow: 0.5s var(--ease-out-expo);
-
-  /* Z-index scale */
-  --z-sidebar: 100;
-  --z-header: 90;
-  --z-modal-backdrop: 200;
-  --z-modal: 210;
-  --z-toast: 300;
-  --z-chat: 250;
-}
+/* Design tokens (colours, radii, spacing, z-index…) live in theme.css,
+   which every page loads before this file. */
 
 *,
 *::before,
@@ -135,7 +46,6 @@
 /* ==========================================================================
    2. Typography & Base
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 html {
   font-size: 16px;
@@ -237,6 +147,7 @@ a:hover {
 
 .main-wrapper {
   flex: 1;
+  min-width: 0;   /* let the page shrink to the screen instead of to its widest child */
   margin-left: var(--sidebar-width-collapsed);
   display: flex;
   flex-direction: column;
@@ -264,6 +175,7 @@ a:hover {
   gap: var(--space-lg);
   align-items: start;
 }
+.dashboard-content > * { min-width: 0; }
 
 .dashboard-grid {
   display: grid;
@@ -879,6 +791,39 @@ a:hover {
   cursor: pointer;
   transition: background var(--transition-fast);
 }
+
+.header-profile { position: relative; }
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
+  z-index: calc(var(--z-header) + 5);
+}
+.profile-dropdown::before { content: ""; position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
+.header-profile:hover .profile-dropdown,
+.header-profile:focus-within .profile-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
+.profile-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+.profile-dropdown-item:hover,
+.profile-dropdown-item:focus-visible { background: rgba(255, 255, 255, 0.06); color: var(--text-primary); }
 
 .header-profile:hover {
   background: rgba(255, 255, 255, 0.05);
@@ -3224,7 +3169,7 @@ a:hover {
   }
 
   .dashboard-content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard-grid {
@@ -3288,7 +3233,7 @@ a:hover {
   }
 
   .dashboard-content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard-grid {

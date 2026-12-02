@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+{#
+  Shared page shell. Every page extends this so they share one theme
+  (static/css/theme.css), one top bar and one footer.
+
+  Blocks: title, vendor_css (e.g. Bootstrap, loaded before the theme), head,
+  body_class, shell (replace to drop the top bar, as sign-in does),
+  page_class, content, scripts.
+#}
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>{% block title %}StockSense{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block vendor_css %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="app {% block body_class %}{% endblock %}">
+{% block shell %}
+    <a class="skip-link" href="#main">Skip to content</a>
+    {% set nav_items = [
+        ('premium_dashboard.premium_dashboard', 'Dashboard', 'fa-gauge-high'),
+        ('analysis.learn_page', 'Learn', 'fa-graduation-cap'),
+        ('dashboard.stocks_list', 'All stocks', 'fa-list'),
+        ('dashboard.user_dashboard', 'Operations', 'fa-gears'),
+    ] %}
+    <header class="appbar">
+        <div class="appbar-inner">
+            <a class="appbar-brand" href="{{ url_for('premium_dashboard.premium_dashboard') }}">
+                <span class="brand-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></span>
+                StockSense
+            </a>
+            <nav class="appbar-nav" aria-label="Main">
+                {% for endpoint, label, icon in nav_items %}
+                <a href="{{ url_for(endpoint) }}"
+                   class="appbar-link{% if request.endpoint == endpoint %} active{% endif %}"
+                   {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+                    <i class="fas {{ icon }}" aria-hidden="true"></i>{{ label }}
+                </a>
+                {% endfor %}
+            </nav>
+            {% if current_user.is_authenticated %}
+            <div class="appbar-user">
+                <a href="{{ url_for('dashboard.notifications_page') }}"
+                   class="appbar-icon-btn{% if request.endpoint == 'dashboard.notifications_page' %} active{% endif %}"
+                   {% if request.endpoint == 'dashboard.notifications_page' %}aria-current="page"{% endif %}
+                   aria-label="Notifications" title="Notifications"><i class="fas fa-bell"></i></a>
+                <span class="avatar" aria-hidden="true">{{ (current_user.username or 'U')[0] | upper }}</span>
+                <span class="appbar-username">{{ current_user.username }}</span>
+                <a href="{{ url_for('auth.logout') }}" class="appbar-icon-btn" aria-label="Log out" title="Log out">
+                    <i class="fas fa-arrow-right-from-bracket"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <main id="main" class="page {% block page_class %}{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+        <p>StockSense is an educational tool, not investment advice, and is not a SEBI-registered adviser.</p>
+    </footer>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

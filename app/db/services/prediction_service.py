@@ -43,16 +43,6 @@ class PredictionService:
         return None
     
     @staticmethod
-    def get_by_security_id(security_id: str) -> Optional[Prediction]:
-        """Get prediction by security ID"""
-        db = get_session_manager()
-        row = db.fetch_one('SELECT * FROM predictions WHERE security_id = ?', (security_id,))
-
-        if row:
-            return Prediction(**row)
-        return None
-    
-    @staticmethod
     def get_prediction_by_security_id(security_id: str) -> Optional[Dict[str, Any]]:
         """Get prediction by security ID as dictionary"""
         db = get_session_manager()
