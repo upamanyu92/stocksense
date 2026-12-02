@@ -9,6 +9,7 @@ This script demonstrates:
 4. Starting price streaming
 """
 
+import os
 import socketio
 import time
 import requests
@@ -18,8 +19,8 @@ sio = socketio.Client()
 
 # Configuration
 SERVER_URL = 'http://localhost:5005'
-USERNAME = 'admin'
-PASSWORD = 'admin123'
+USERNAME = os.environ.get('STOCKSENSE_USERNAME', 'admin')
+PASSWORD = os.environ.get('STOCKSENSE_PASSWORD', '')  # set STOCKSENSE_PASSWORD to the admin password
 
 # Store session for authenticated requests
 session = requests.Session()
