@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StockSense — Premium Dashboard</title>
+    <title>Dashboard — StockSense</title>
+    <meta name="theme-color" content="#0a0a0f">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +13,8 @@
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=2.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}?v=2.1">
 </head>
 <body data-username="{{ username }}">
 
@@ -46,7 +49,7 @@
                 <a href="#" class="sidebar-link" data-section="section-predictions">
                     <span class="sidebar-link-icon"><i class="fas fa-brain"></i></span>
                     <span class="sidebar-link-label">Predictions</span>
-                    <span class="sidebar-badge">AI</span>
+                    <span class="sidebar-badge">Calc</span>
                 </a>
 
                 <a href="#" class="sidebar-link" data-section="section-stockdetail">
@@ -57,6 +60,22 @@
                 <a href="#" class="sidebar-link" data-section="section-portfolio">
                     <span class="sidebar-link-icon"><i class="fas fa-briefcase"></i></span>
                     <span class="sidebar-link-label">Portfolio</span>
+                </a>
+
+                <a href="{{ url_for('analysis.learn_page') }}" class="sidebar-link">
+                    <span class="sidebar-link-icon"><i class="fas fa-graduation-cap"></i></span>
+                    <span class="sidebar-link-label">Learn</span>
+                    <span class="sidebar-badge" style="background:var(--color-ai)">New</span>
+                </a>
+
+                <a href="{{ url_for('dashboard.stocks_list') }}" class="sidebar-link">
+                    <span class="sidebar-link-icon"><i class="fas fa-list"></i></span>
+                    <span class="sidebar-link-label">All stocks</span>
+                </a>
+
+                <a href="{{ url_for('dashboard.user_dashboard') }}" class="sidebar-link">
+                    <span class="sidebar-link-icon"><i class="fas fa-gears"></i></span>
+                    <span class="sidebar-link-label">Operations</span>
                 </a>
 
                 <a href="#" class="sidebar-link" data-section="section-senseai">
@@ -252,13 +271,13 @@
                         </div>
                     </section>
 
-                    <!-- ── AI Predictions Panel ── -->
+                    <!-- ── Predictions Panel (calculated) ── -->
                     <section id="section-predictions" class="dashboard-section full-width">
                         <div class="card-section-header">
                             <h2 class="card-section-title">
-                                <i class="fas fa-brain"></i> AI Predictions
+                                <i class="fas fa-brain"></i> Predictions
                             </h2>
-                            <span class="sidebar-badge">AI Powered</span>
+                            <span class="sidebar-badge">Calculated</span>
                         </div>
                         <div id="predictionsContainer" class="dashboard-grid" data-skeleton-count="3">
                             <div class="prediction-card glass-card skeleton-card">
@@ -391,11 +410,11 @@
                         </div>
                     </section>
 
-                    <!-- ── AI Insights Feed ── -->
+                    <!-- ── Signals Feed (calculated) ── -->
                     <section id="section-insights" class="dashboard-section full-width">
                         <div class="card-section-header">
                             <h2 class="card-section-title">
-                                <i class="fas fa-bolt"></i> AI Insights
+                                <i class="fas fa-bolt"></i> Signals
                             </h2>
                         </div>
                         <div id="insightsContainer" class="insights-feed" data-skeleton-count="3">
@@ -508,7 +527,7 @@
                                     </button>
                                 </div>
                                 <div id="aiAnalysisResult" style="white-space:pre-wrap;line-height:1.6;">
-                                    <p style="color:var(--color-text-muted);text-align:center;">Click an analysis type above to generate AI-powered insights about your portfolio.</p>
+                                    <p style="color:var(--color-text-muted);text-align:center;">Click an analysis type above. StockSense calculates the figures and Claude explains them.</p>
                                 </div>
                                 <div id="aiAnalysisMeta" style="margin-top:8px;font-size:0.75rem;color:var(--color-text-muted);display:none;">
                                     <span id="aiModelUsed"></span> · <span id="aiGeneratedAt"></span>
@@ -681,7 +700,7 @@
                                 <span class="kill-banner-icon"><i class="fas fa-triangle-exclamation"></i></span>
                                 <div class="kill-banner-text">
                                     <strong id="killBannerTitle">Kill Criterion Triggered</strong>
-                                    <span id="killBannerMsg">AI has detected a critical risk signal for this stock</span>
+                                    <span id="killBannerMsg">Our calculations flagged a critical risk signal for this stock</span>
                                 </div>
                                 <div class="kill-banner-actions">
                                     <button class="kill-btn-paper" onclick="window.PremiumDashboard.openPaperTrade()">
@@ -748,7 +767,7 @@
                             <div class="glass-card detail-card" id="agentDebateCard">
                                 <div class="detail-card-header">
                                     <h3><i class="fas fa-comments"></i> Agent Debate</h3>
-                                    <span class="debate-live-badge"><span class="pulse-dot"></span> AI Analysis</span>
+                                    <span class="debate-live-badge"><span class="pulse-dot"></span> From price signals</span>
                                 </div>
                                 <!-- Sentiment Summary Gauge -->
                                 <div id="debateSentimentGauge" class="debate-sentiment-gauge">
@@ -780,7 +799,7 @@
                             <h2 class="card-section-title">
                                 <i class="fas fa-shield-halved"></i> Portfolio Risk Meter
                             </h2>
-                            <span class="sidebar-badge">AI Scoring</span>
+                            <span class="sidebar-badge">Calculated</span>
                         </div>
                         <div id="riskMeterContainer" class="risk-meter-layout glass-card">
                             <div class="risk-gauge-col">
@@ -1057,6 +1076,7 @@
                 <p style="color:var(--color-text-muted);margin-bottom:12px;">
                     Upload your brokerage statement (XLSX or CSV). Supported formats:
                     Zerodha, Groww, Angel One, ICICI Direct, mutual fund statements, and generic formats.
+                    A holdings statement (stock name, ISIN, quantity, average price) replaces the one you imported before.
                 </p>
                 <form id="importForm" enctype="multipart/form-data">
                     <div class="trade-input-group">
@@ -1099,7 +1119,7 @@
                 <div id="onboardingContent">
                     <div id="onb-welcome" class="onboarding-step-content">
                         <h4 style="margin-bottom:8px;">Let's get you set up</h4>
-                        <p style="color:var(--color-text-muted);">StockSense uses AI to help you track investments, analyze stocks, and make informed decisions. Let's configure your experience.</p>
+                        <p style="color:var(--color-text-muted);">StockSense calculates prices, ranges and risk from market data, and uses Claude to explain them in plain words. Let's configure your experience.</p>
                     </div>
                     <div id="onb-model_setup" class="onboarding-step-content" style="display:none;">
                         <h4 style="margin-bottom:8px;"><i class="fas fa-robot"></i> AI Model Setup</h4>
@@ -1116,7 +1136,7 @@
                     </div>
                     <div id="onb-watchlist" class="onboarding-step-content" style="display:none;">
                         <h4 style="margin-bottom:8px;"><i class="fas fa-star"></i> Add to Watchlist</h4>
-                        <p style="color:var(--color-text-muted);">Use the search bar to find stocks and add them to your watchlist for real-time tracking and AI predictions.</p>
+                        <p style="color:var(--color-text-muted);">Use the search bar to find stocks and add them to your watchlist for real-time tracking and predictions.</p>
                     </div>
                 </div>
 

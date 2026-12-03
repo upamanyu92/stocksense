@@ -1,6 +1,6 @@
 /**
  * StockSense Premium Dashboard
- * Comprehensive dashboard with real-time updates, AI insights, and portfolio management.
+ * Dashboard: calculated predictions and signals, portfolio tools, and the Claude assistant.
  */
 (function () {
   'use strict';
@@ -324,13 +324,24 @@
     }
     var html = '';
     data.indices.forEach(function (idx, i) {
+      var sparkId = 'indexSparkline' + i;
+      var cardStyle =
+        'background:rgba(255,255,255,0.03);border-radius:12px;padding:14px 16px;min-width:0;';
+      // available === false means the server could not fetch real data: never show a number then.
+      if (idx.available === false || idx.value === null || idx.value === undefined) {
+        html +=
+          '<div class="index-card" style="' + cardStyle + '">' +
+          '<span style="font-size:12px;color:#aaa;">' + escapeHtml(idx.name) + '</span>' +
+          '<div style="font-size:14px;color:#888;margin:10px 0 4px;">Unavailable right now</div>' +
+          '<div style="font-size:11px;color:#666;">Could not fetch the latest price. Try again later.</div>' +
+          '</div>';
+        return;
+      }
       var positive = (idx.p_change || 0) >= 0;
       var color = positive ? '#00ff87' : '#ff4757';
       var arrow = positive ? 'fa-caret-up' : 'fa-caret-down';
-      var sparkId = 'indexSparkline' + i;
       html +=
-        '<div class="index-card" style="background:rgba(255,255,255,0.03);border-radius:12px;' +
-        'padding:14px 16px;min-width:180px;flex:1;">' +
+        '<div class="index-card" style="' + cardStyle + '">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
         '<span style="font-size:12px;color:#aaa;">' +
         escapeHtml(idx.name) +
@@ -341,7 +352,7 @@
         color +
         ';"></i></div>' +
         '<div style="font-size:20px;font-weight:700;margin:6px 0;">' +
-        Number(idx.value || 0).toLocaleString('en-IN', {
+        Number(idx.value).toLocaleString('en-IN', {
           maximumFractionDigits: 2,
         }) +
         '</div>' +
@@ -351,33 +362,41 @@
         ';font-size:13px;font-weight:600;">' +
         formatPercent(idx.p_change) +
         '</span>' +
-        '<canvas id="' +
-        sparkId +
-        '" style="width:60px;height:24px;"></canvas>' +
-        '</div></div>';
+        (idx.spark && idx.spark.length > 1
+          ? // The wrapper may shrink (min-width:0); a bare Chart.js canvas would hold the card open.
+            '<div style="position:relative;flex:1;min-width:0;height:24px;margin-left:10px;" ' +
+            'title="Last ' + idx.spark.length + ' trading days">' +
+            '<canvas id="' + sparkId + '"></canvas></div>'
+          : '') +
+        '</div>' +
+        (idx.as_of
+          ? '<div style="font-size:11px;color:#777;margin-top:6px;">As of ' +
+            escapeHtml(formatAsOf(idx.as_of)) + ' · change vs previous close</div>'
+          : '') +
+        '</div>';
     });
-    container.innerHTML =
-      '<div style="display:flex;gap:12px;flex-wrap:wrap;">' + html + '</div>';
+    // Cards go straight into the .market-indices grid, which sets the columns per screen size.
+    container.innerHTML = html;
 
-    // Render sparklines with synthetic data based on direction
+    // Sparklines use the real closes the server sent (no made-up points).
     data.indices.forEach(function (idx, i) {
-      var positive = (idx.p_change || 0) >= 0;
-      var base = idx.value || 100;
-      var points = [];
-      for (var j = 0; j < 12; j++) {
-        var trend = positive ? j * 0.3 : -j * 0.3;
-        points.push(base + trend + (Math.random() - 0.5) * base * 0.005);
-      }
+      if (idx.available === false || !idx.spark || idx.spark.length < 2) return;
       createSparkline(
         'indexSparkline' + i,
-        points,
-        positive ? '#00ff87' : '#ff4757'
+        idx.spark,
+        (idx.p_change || 0) >= 0 ? '#00ff87' : '#ff4757'
       );
     });
   }
 
+  function formatAsOf(isoDate) {
+    var d = new Date(isoDate + 'T00:00:00');
+    if (isNaN(d.getTime())) return isoDate;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
   // ---------------------------------------------------------------------------
-  // 3. AI Predictions panel
+  // 3. Predictions panel (calculated)
   // ---------------------------------------------------------------------------
 
   async function loadPredictions() {
@@ -394,7 +413,7 @@
       container.innerHTML =
         '<div style="color:#888;text-align:center;padding:24px;">' +
         '<i class="fas fa-robot" style="font-size:32px;margin-bottom:8px;"></i>' +
-        '<p>No predictions yet. Add stocks to your watchlist and run AI predictions.</p></div>';
+        '<p>No predictions yet. Add stocks to your watchlist and run predictions.</p></div>';
       return;
     }
     var html = '';
@@ -1085,7 +1104,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 5. AI Insights feed
+  // 5. Signals feed (calculated)
   // ---------------------------------------------------------------------------
 
   async function loadAIInsights() {
@@ -1102,7 +1121,7 @@
       container.innerHTML =
         '<div style="color:#888;text-align:center;padding:20px;">' +
         '<i class="fas fa-lightbulb" style="font-size:28px;margin-bottom:8px;"></i>' +
-        '<p>No AI insights available yet.</p></div>';
+        '<p>No signals yet.</p></div>';
       return;
     }
     var typeConfig = {
@@ -2378,7 +2397,7 @@
   async function runPortfolioAnalysis(type) {
     var result = document.getElementById('aiAnalysisResult');
     var meta = document.getElementById('aiAnalysisMeta');
-    if (result) result.innerHTML = '<p style="color:#888;text-align:center;"><i class="fas fa-spinner fa-spin"></i> Generating AI analysis...</p>';
+    if (result) result.innerHTML = '<p style="color:#888;text-align:center;"><i class="fas fa-spinner fa-spin"></i> Calculating, then asking Claude to explain…</p>';
     if (meta) meta.style.display = 'none';
 
     try {
@@ -2388,12 +2407,15 @@
         body: JSON.stringify({ type: type }),
       });
       if (data && data.success) {
-        if (result) result.innerHTML = data.analysis.replace(/\n/g, '<br>');
+        // AI text is untrusted: escape it, then allow only **bold** and line breaks.
+        if (result) result.innerHTML = escapeHtml(data.analysis)
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>');
         if (meta) {
           meta.style.display = 'block';
           var modelEl = document.getElementById('aiModelUsed');
           var timeEl = document.getElementById('aiGeneratedAt');
-          if (modelEl) modelEl.textContent = 'Model: ' + (data.model_used || 'unknown');
+          if (modelEl) modelEl.textContent = data.model_used === 'claude_cli' ? 'Written by Claude from calculated figures' : 'Calculated summary (Claude not available)';
           if (timeEl) timeEl.textContent = data.cached ? 'Cached' : 'Generated just now';
         }
       } else {
@@ -2458,11 +2480,13 @@
           if (data.success) {
             statusDiv.style.background = 'rgba(0,255,135,0.1)';
             statusDiv.style.color = '#00ff87';
+            var isHoldings = data.kind === 'holdings';
+            var problems = (data.errors || []).map(function (e) { return '<li>' + escapeHtml(e.error) + '</li>'; }).join('');
             statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> Import successful! ' +
-              data.imported + ' transactions imported' +
-              (data.skipped ? ', ' + data.skipped + ' skipped' : '') +
-              (data.errors && data.errors.length ? ', ' + data.errors.length + ' errors' : '') +
-              ' (Format: ' + escapeHtml(data.broker_format || 'unknown') + ')';
+              escapeHtml(data.imported) + (isHoldings ? ' holdings imported from the statement as on ' + escapeHtml(data.as_of) : ' transactions imported') +
+              (!isHoldings && data.skipped ? ', ' + escapeHtml(data.skipped) + ' skipped' : '') +
+              (isHoldings ? '. Importing a newer statement replaces these.' : ' (Format: ' + escapeHtml(data.broker_format || 'unknown') + ')') +
+              (problems ? '<br>Not imported:<ul style="margin:4px 0 0 18px">' + problems + '</ul>' : '');
             // Refresh portfolio
             loadPortfolio();
             loadPortfolioSummary();
@@ -2514,11 +2538,11 @@
       }
       if (data.active_model && data.active_model !== 'none') {
         if (dot) dot.style.background = '#00ff87';
-        if (text) text.textContent = 'AI Model Active: ' + data.active_model +
+        if (text) text.textContent = 'AI Model Active: Claude (local CLI)' +
           (data[data.active_model] && data[data.active_model].model ? ' (' + data[data.active_model].model + ')' : '');
       } else {
         if (dot) dot.style.background = '#ffd93d';
-        if (text) text.textContent = 'No AI model available. Using template-based analysis.';
+        if (text) text.textContent = 'Claude CLI not found. Using template-based analysis — install Claude Code and run `claude` once to log in.';
       }
     } catch (e) {
       var dot2 = document.getElementById('modelStatusDot');
@@ -2648,9 +2672,9 @@
         var el = document.getElementById('onbModelStatus');
         if (!el) return;
         if (data && data.success && data.active_model !== 'none') {
-          el.innerHTML = '<span style="color:#00ff87;"><i class="fas fa-check-circle"></i> AI model detected: ' + escapeHtml(data.active_model) + '</span>';
+          el.innerHTML = '<span style="color:#00ff87;"><i class="fas fa-check-circle"></i> AI ready: Claude via the local Claude CLI</span>';
         } else {
-          el.innerHTML = '<span style="color:#ffd93d;"><i class="fas fa-exclamation-triangle"></i> No AI model found. The app will use template-based analysis. You can set up Ollama later.</span>';
+          el.innerHTML = '<span style="color:#ffd93d;"><i class="fas fa-exclamation-triangle"></i> Claude CLI not found. The app will use template-based explanations. Install Claude Code and run `claude` once to log in.</span>';
         }
       });
     }

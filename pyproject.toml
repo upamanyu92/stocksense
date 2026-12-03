@@ -7,6 +7,7 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-q"
 markers = [
+  "quant: calculation engine tests",
   "api: backend API endpoint tests",
   "ui: UI endpoint tests",
   "integration: integration flow tests"

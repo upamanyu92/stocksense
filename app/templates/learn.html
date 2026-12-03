@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Learn — StockSense report cards{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/learn.css') }}">{% endblock %}
+{% block body_class %}learn{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+
+{% block content %}
+    <div class="learn-toolbar">
+        <nav class="tabs" role="tablist" aria-label="Learn sections">
+            <button class="tab active" role="tab" aria-selected="true" data-mode="single"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Report card</button>
+            <button class="tab" role="tab" aria-selected="false" data-mode="compare"><i class="fas fa-scale-balanced" aria-hidden="true"></i> Compare</button>
+            <button class="tab" role="tab" aria-selected="false" data-mode="basics"><i class="fas fa-book-open" aria-hidden="true"></i> Stock basics</button>
+        </nav>
+        <span id="aiStatus" class="ai-status" title="Explanations are written by Claude through the local Claude CLI">AI: checking…</span>
+    </div>
+
+    <!-- ============ Single stock ============ -->
+    <section id="mode-single" class="mode">
+        <div class="intro">
+            <h1>How healthy is this stock?</h1>
+            <p>Type an NSE stock symbol to get a simple report card: what is going well, what to watch out for, how bumpy the ride is, and a realistic range of where the price could be — explained in plain words.</p>
+        </div>
+
+        <form id="searchForm" class="search" autocomplete="off">
+            <label class="sr-only" for="symbolInput">Stock symbol</label>
+            <input id="symbolInput" name="symbol" placeholder="e.g. RELIANCE, TCS, HDFCBANK" maxlength="20" required>
+            <fieldset class="horizon" aria-label="How long do you plan to hold?">
+                <legend class="sr-only">Holding period</legend>
+                <label><input type="radio" name="horizon" value="short"> <span>Months</span></label>
+                <label><input type="radio" name="horizon" value="medium" checked> <span>About a year</span></label>
+                <label><input type="radio" name="horizon" value="long"> <span>Years</span></label>
+            </fieldset>
+            <button type="submit" class="btn-primary">Check</button>
+        </form>
+        <div class="chips" aria-label="Examples">
+            <span>Try:</span>
+            <button class="chip" data-symbol="RELIANCE">RELIANCE</button>
+            <button class="chip" data-symbol="TCS">TCS</button>
+            <button class="chip" data-symbol="HDFCBANK">HDFCBANK</button>
+            <button class="chip" data-symbol="ITC">ITC</button>
+            <button class="chip" data-symbol="INFY">INFY</button>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <div id="report" class="report" hidden></div>
+    </section>
+
+    <!-- ============ Compare ============ -->
+    <section id="mode-compare" class="mode" hidden>
+        <div class="intro">
+            <h1>Compare stocks side by side</h1>
+            <p>Enter 2 to 5 symbols separated by commas. Comparing companies from the same industry (like TCS, INFY, WIPRO) teaches you the most.</p>
+        </div>
+        <form id="compareForm" class="search" autocomplete="off">
+            <label class="sr-only" for="compareInput">Symbols</label>
+            <input id="compareInput" placeholder="TCS, INFY, WIPRO" maxlength="80" required>
+            <button type="submit" class="btn-primary">Compare</button>
+        </form>
+        <div id="compareStatus" class="status" role="status" aria-live="polite"></div>
+        <div id="compareResult"></div>
+    </section>
+
+    <!-- ============ Basics ============ -->
+    <section id="mode-basics" class="mode" hidden>
+        <div class="intro">
+            <h1>Stock market basics</h1>
+            <p>New to investing? Start here. Every word used in the report card is explained below.</p>
+        </div>
+        <div class="card lessons">
+            <h2>Five ideas worth knowing first</h2>
+            <ol>
+                <li><strong>A share is a small piece of a company.</strong> If the company grows its profits over many years, its shares usually become more valuable.</li>
+                <li><strong>Prices bounce around every day.</strong> Short-term moves are mostly noise. Nobody — not apps, not experts — can reliably predict next month's price of one stock.</li>
+                <li><strong>Risk is easier to measure than direction.</strong> How bumpy a stock has been is a good guide to how bumpy it will be. Pick a level of bumpiness you can live with.</li>
+                <li><strong>Don't put all your eggs in one basket.</strong> Owning many companies (or an index fund that owns the whole NIFTY 50) reduces the damage from any one going wrong.</li>
+                <li><strong>Time helps.</strong> Over 1 week a stock is up about half the time; over a year, historically about two-thirds of the time for established companies — but never guaranteed.</li>
+            </ol>
+        </div>
+        <div id="methodBox" class="card"></div>
+        <div class="card">
+            <h2>Dictionary</h2>
+            <dl id="glossaryList" class="glossary"></dl>
+        </div>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/learn.js') }}"></script>
+{% endblock %}

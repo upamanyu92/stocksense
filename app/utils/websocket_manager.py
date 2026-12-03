@@ -41,12 +41,6 @@ class WebSocketManager:
             self.socketio.emit('background_worker_status', status_data, to=None)
             logging.debug("Emitted background worker status")
     
-    def emit_system_alert(self, alert_data: Dict[str, Any]):
-        """Emit system alert (disk space, errors, etc.)"""
-        if self.socketio:
-            self.socketio.emit('system_alert', alert_data, to=None)
-            logging.info(f"Emitted system alert: {alert_data.get('message', 'Unknown')}")
-    
     def emit_prediction_progress(self, progress_data: Dict[str, Any]):
         """Emit prediction progress update"""
         if self.socketio:

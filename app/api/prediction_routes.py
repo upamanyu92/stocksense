@@ -7,14 +7,13 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
-from flask import Blueprint, jsonify, request, Response
-from flask_login import login_required, current_user
+from flask import Blueprint, jsonify, request
+from flask_login import login_required
 
 from app.db.db_executor import fetch_quotes_batch
 from app.services.prediction_service import prediction_executor
 from app.utils.websocket_manager import websocket_manager
 from app.db.services.prediction_service import PredictionService
-from app.api.watchlist_routes import get_user_watchlist_stocks
 
 prediction_bp = Blueprint('prediction', __name__, url_prefix='/api/predictions')
 
@@ -104,73 +103,6 @@ def trigger_prediction():
     return jsonify({'message': 'Predictions triggered and data stored to DB'}), 200
 
 
-@prediction_bp.route('/trigger_watchlist', methods=['POST'])
-@login_required
-def trigger_watchlist_prediction():
-    """Trigger predictions for user's watchlist stocks"""
-    logging.info("Starting prediction for watchlist stocks")
-    status_queue.put("Starting prediction for watchlist stocks...")
-    
-    try:
-        watchlist_stocks = get_user_watchlist_stocks(current_user.id)
-    except Exception as e:
-        logging.error(f"Error fetching watchlist: {str(e)}", exc_info=True)
-        status_queue.put("Error fetching watchlist")
-        return jsonify({'message': 'Error fetching watchlist'}), 500
-
-    if not watchlist_stocks:
-        msg = "No stocks in watchlist"
-        status_queue.put(msg)
-        return jsonify({'message': msg}), 404
-
-    results = []
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        # Create a mapping of futures to quotes
-        future_to_quote = {}
-        for quote_dict in watchlist_stocks:
-            company_name = quote_dict.get('company_name', 'Unknown')
-            msg = f"Processing prediction for: {company_name}"
-            logging.info(msg)
-            status_queue.put(msg)
-            
-            # WatchlistService.get_watchlist returns dicts that might not have all fields 
-            # needed by prediction_executor. We need to fetch the full quote.
-            from app.db.services.stock_quote_service import StockQuoteService
-            full_quote = StockQuoteService.get_by_company_name(company_name)
-            if not full_quote:
-                # Try by symbol
-                symbol = quote_dict.get('stock_symbol')
-                # Note: StockQuoteService doesn't have get_by_symbol, but it has search_by_name
-                # Let's use db_executor directly or add a method to StockQuoteService
-                from app.db.db_executor import fetch_one
-                row = fetch_one('SELECT * FROM stock_quotes WHERE security_id = ? OR stock_symbol = ?', (symbol, symbol))
-                if row:
-                    from app.db.data_models import StockQuote
-                    full_quote = StockQuote(**row)
-            
-            if full_quote:
-                from dataclasses import asdict
-                future = executor.submit(prediction_executor, asdict(full_quote))
-                future_to_quote[future] = company_name
-            else:
-                logging.warning(f"Could not find full quote for {company_name}")
-                results.append({'stock': company_name, 'status': 'skipped (no quote)'})
-
-        for future in as_completed(future_to_quote):
-            company_name = future_to_quote[future]
-            try:
-                _ = future.result()  # Result not used, just ensuring completion
-                results.append({'stock': company_name, 'status': 'done'})
-                status_queue.put(f"Prediction complete for {company_name}")
-            except Exception as e:
-                logging.error(f"Error during prediction for {company_name}: {str(e)}", exc_info=True)
-                results.append({'stock': company_name, 'status': 'error'})
-                status_queue.put(f"Error during prediction for {company_name}")
-
-    status_queue.put("Watchlist predictions triggered and data stored to DB")
-    return jsonify({'message': 'Watchlist predictions triggered and data stored to DB', 'results': results}), 200
-
-
 @prediction_bp.route('/stock/<security_id>', methods=['GET'])
 def get_stock_prediction(security_id):
     """Get prediction for a specific stock"""
@@ -255,12 +187,3 @@ def trigger_single_prediction():
         logging.error(f"Error triggering prediction: {str(e)}", exc_info=True)
         return jsonify({'success': False, 'error': str(e)}), 500
 
-
-@prediction_bp.route('/status')
-def prediction_status():
-    """Server-sent events stream for prediction status"""
-    def event_stream():
-        while True:
-            msg = status_queue.get()
-            yield f"data: {msg}\n\n"
-    return Response(event_stream(), mimetype="text/event-stream")

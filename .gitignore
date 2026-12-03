@@ -23,3 +23,8 @@ certs/
 *.key
 .idea/
 *.iml
+
+# Screener cache and runs
+data/cache/
+data/screener/runs/
+data/screener/governance.csv

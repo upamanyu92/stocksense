@@ -3,7 +3,7 @@ User settings and onboarding service - manages user preferences,
 onboarding flow, and first-run configuration.
 """
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 from app.db.session_manager import get_session_manager
 
@@ -28,7 +28,7 @@ class UserSettingsService:
                 theme TEXT DEFAULT 'dark',
                 onboarding_completed INTEGER DEFAULT 0,
                 onboarding_step TEXT DEFAULT 'welcome',
-                default_llm TEXT DEFAULT 'ollama',
+                default_llm TEXT DEFAULT 'claude_cli',
                 notifications_enabled INTEGER DEFAULT 1,
                 email_digest_enabled INTEGER DEFAULT 0,
                 risk_tolerance TEXT DEFAULT 'moderate',
@@ -67,7 +67,7 @@ class UserSettingsService:
             'theme': 'dark',
             'onboarding_completed': 0,
             'onboarding_step': 'welcome',
-            'default_llm': 'ollama',
+            'default_llm': 'claude_cli',
             'notifications_enabled': 1,
             'email_digest_enabled': 0,
             'risk_tolerance': 'moderate',

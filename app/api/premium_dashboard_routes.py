@@ -4,6 +4,7 @@ Premium Dashboard API routes - provides data for the AI-powered stock analytics 
 import json
 import logging
 import math
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 import yfinance as yf
@@ -12,6 +13,7 @@ import pandas as pd
 from flask import Blueprint, jsonify, request, render_template
 from flask_login import login_required, current_user
 
+from app.quant.market_data import get_provider
 from app.utils.util import get_db_connection
 from app.db.session_manager import get_session_manager
 
@@ -89,37 +91,72 @@ def dashboard_overview():
         return jsonify({'success': False, 'error': 'Failed to fetch dashboard overview'}), 500
 
 
+MARKET_INDICES = (
+    ('NIFTY 50', '^NSEI'),
+    ('SENSEX', '^BSESN'),
+    ('BANK NIFTY', '^NSEBANK'),
+)
+SPARKLINE_DAYS = 20
+
+
+def _index_snapshot(provider, name: str, symbol: str) -> dict:
+    """Latest close, change vs the previous close, and recent closes for one index.
+
+    Uses the shared market-data provider (yfinance, cached). On any failure the
+    value is None and ``available`` is False, so the card can say so instead of
+    showing a made-up number.
+    """
+    item = {'name': name, 'symbol': symbol, 'type': 'index', 'available': False,
+            'value': None, 'change': None, 'p_change': None, 'as_of': None, 'spark': []}
+    try:
+        closes = provider.history(symbol)['Close'].dropna()
+    except Exception as exc:
+        logger.warning('index data unavailable for %s: %s', symbol, exc)
+        return item
+    if len(closes) < 2:
+        return item
+    last, prev = float(closes.iloc[-1]), float(closes.iloc[-2])
+    item.update({
+        'available': True,
+        'value': round(last, 2),
+        'change': round(last - prev, 2),
+        'p_change': round((last / prev - 1) * 100, 2) if prev else None,
+        'as_of': closes.index[-1].strftime('%Y-%m-%d'),
+        'spark': [round(float(v), 2) for v in closes.iloc[-SPARKLINE_DAYS:]],
+    })
+    return item
+
+
+def _top_stocks_from_db(limit: int = 5) -> list:
+    try:
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT company_name, security_id, current_value, change, p_change
+                FROM stock_quotes
+                WHERE current_value > 0
+                ORDER BY CAST(REPLACE(REPLACE(market_cap_full, ',', ''), ' ', '') AS REAL) DESC
+                LIMIT ?
+            ''', (limit,))
+            return cursor.fetchall()
+        finally:
+            conn.close()
+    except Exception as exc:
+        logger.warning('stock_quotes unavailable for market card: %s', exc)
+        return []
+
+
 @premium_dashboard_bp.route('/api/dashboard/market-indices', methods=['GET'])
 @login_required
 def market_indices():
-    """Get live market indices data (NIFTY 50, SENSEX, etc.)"""
+    """Market indices (NIFTY 50, SENSEX, BANK NIFTY) from real daily closes, plus top stocks."""
     try:
-        # Return market data - in production, this would fetch from a live API
-        # For now, try to get data from stock_quotes for major indices
-        conn = get_db_connection()
-        cursor = conn.cursor()
+        provider = get_provider()
+        with ThreadPoolExecutor(max_workers=len(MARKET_INDICES)) as pool:
+            market_data = list(pool.map(lambda pair: _index_snapshot(provider, *pair), MARKET_INDICES))
 
-        indices_data = []
-
-        # Try to get some top stocks as representative market data
-        cursor.execute('''
-            SELECT company_name, security_id, current_value, change, p_change
-            FROM stock_quotes
-            WHERE current_value > 0
-            ORDER BY CAST(REPLACE(REPLACE(market_cap_full, ',', ''), ' ', '') AS REAL) DESC
-            LIMIT 5
-        ''')
-        top_stocks = cursor.fetchall()
-        conn.close()
-
-        # Build indices data with market indicators
-        market_data = [
-            {'name': 'NIFTY 50', 'symbol': '^NSEI', 'value': 22456.80, 'change': 156.30, 'p_change': 0.70, 'type': 'index'},
-            {'name': 'SENSEX', 'symbol': '^BSESN', 'value': 73890.45, 'change': 478.20, 'p_change': 0.65, 'type': 'index'},
-            {'name': 'BANK NIFTY', 'symbol': '^NSEBANK', 'value': 48234.50, 'change': -123.40, 'p_change': -0.26, 'type': 'index'},
-        ]
-
-        # Add top stocks from DB if available
+        top_stocks = _top_stocks_from_db()
         for stock in top_stocks:
             market_data.append({
                 'name': stock[0],
@@ -127,7 +164,8 @@ def market_indices():
                 'value': stock[2] or 0,
                 'change': stock[3] or 0,
                 'p_change': stock[4] or 0,
-                'type': 'stock'
+                'type': 'stock',
+                'available': True,
             })
 
         return jsonify({
@@ -136,18 +174,18 @@ def market_indices():
         })
     except Exception as e:
         logger.error(f"Error fetching market indices: {e}", exc_info=True)
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Failed to fetch market indices'}), 500
 
 
 @premium_dashboard_bp.route('/api/dashboard/ai-insights', methods=['GET'])
 @login_required
 def ai_insights():
-    """Get AI-generated insights feed"""
+    """Signals feed, calculated from stored predictions (no AI involved)"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        # Get recent AI insights
+        # Stored signals
         cursor.execute('''
             SELECT id, stock_symbol, insight_type, message, confidence, source, created_at
             FROM ai_insights
@@ -191,7 +229,7 @@ def ai_insights():
                     change_pct = ((predicted - current) / current) * 100
                     if change_pct > BULLISH_THRESHOLD:
                         insight_type = 'buy_signal'
-                        message = f"{company} likely to rise {abs(change_pct):.1f}% based on AI prediction model"
+                        message = f"{company} likely to rise {abs(change_pct):.1f}% based on the calculated forecast"
                         confidence = min(0.65 + abs(change_pct) / 100, 0.95)
                     elif change_pct < BEARISH_THRESHOLD:
                         insight_type = 'sell_signal'
@@ -208,7 +246,7 @@ def ai_insights():
                         'insight_type': insight_type,
                         'message': message,
                         'confidence': round(confidence, 2),
-                        'source': 'AI Prediction Engine',
+                        'source': 'Calculated forecast',
                         'created_at': datetime.now().isoformat()
                     })
 
@@ -219,14 +257,14 @@ def ai_insights():
             'insights': insights
         })
     except Exception as e:
-        logger.error(f"Error fetching AI insights: {e}", exc_info=True)
+        logger.error(f"Error fetching signals: {e}", exc_info=True)
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @premium_dashboard_bp.route('/api/dashboard/predictions-summary', methods=['GET'])
 @login_required
 def predictions_summary():
-    """Get AI predictions summary for dashboard cards"""
+    """Summary of calculated predictions for dashboard cards"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()

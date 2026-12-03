@@ -219,54 +219,6 @@ def search_stocks():
         return jsonify({'error': 'Internal server error', 'message': str(e)}), 500
 
 
-@stock_bp.route('/quote-by-name', methods=['GET'])
-def get_quote_by_name():
-    """
-    Get stock quote by company name using yfinance.
-    The function automatically searches for the company and returns the quote
-    in BSE-compatible format.
-
-    Query parameters:
-    - q (required): Company name to search for
-    - max_search_results (optional): Maximum search results to try (default: 5)
-
-    Returns:
-        Stock quote in BSE-compatible format with search match information
-    """
-    company_name = request.args.get('q', '').strip()
-    if not company_name:
-        return jsonify({'error': 'Query parameter "q" (company name) is required'}), 400
-
-    try:
-        max_search_results = request.args.get('max_search_results', 5, type=int)
-
-        # Validate parameters
-        if max_search_results < 1 or max_search_results > 20:
-            return jsonify({'error': 'max_search_results must be between 1 and 20'}), 400
-
-        quote = get_quote_by_company_name(
-            company_name=company_name,
-            max_search_results=max_search_results,
-            max_retries=3,
-            delay=1
-        )
-
-        if quote:
-            return jsonify({
-                'success': True,
-                'quote': _normalize_quote(quote)
-            }), 200
-        else:
-            return jsonify({
-                'success': False,
-                'error': f'Could not find quote for company: {company_name}'
-            }), 404
-
-    except Exception as e:
-        logging.error(f"Error fetching quote by company name: {e}", exc_info=True)
-        return jsonify({'error': 'Internal server error', 'message': str(e)}), 500
-
-
 @stock_bp.route('/lookup', methods=['GET'])
 def lookup_stock():
     """

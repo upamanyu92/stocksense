@@ -3,7 +3,6 @@
 
 from dataclasses import dataclass
 from typing import Optional
-from datetime import datetime
 
 
 @dataclass
@@ -89,20 +88,3 @@ class Watchlist:
     company_name: Optional[str] = None
     added_at: Optional[str] = None
     display_order: int = 0
-
-
-@dataclass
-class ModelConfiguration:
-    id: Optional[int] = None
-    symbol: str = ''
-    model_type: str = 'transformer'  # transformer or lstm
-    num_heads: int = 4
-    ff_dim: int = 64
-    dropout_rate: float = 0.2
-    learning_rate: float = 0.001
-    batch_size: int = 32
-    epochs: int = 100
-    sequence_length: int = 60
-    early_stopping_patience: int = 10
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None

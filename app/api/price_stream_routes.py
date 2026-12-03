@@ -45,31 +45,3 @@ def stop_price_streaming():
         'symbols': symbols
     }), 200
 
-
-@price_stream_bp.route('/status', methods=['GET'])
-@login_required
-def price_streaming_status():
-    """Get price streaming status"""
-    return jsonify({
-        'streaming': price_streamer.streaming,
-        'watched_symbols': price_streamer.get_watched_symbols(),
-        'update_interval': price_streamer.update_interval
-    }), 200
-
-
-@price_stream_bp.route('/price/<symbol>', methods=['GET'])
-@login_required
-def get_live_price(symbol):
-    """Get live price for a specific symbol"""
-    price_data = price_streamer.fetch_price_once(symbol)
-    
-    if price_data:
-        return jsonify({
-            'success': True,
-            'data': price_data
-        }), 200
-    else:
-        return jsonify({
-            'success': False,
-            'error': 'Failed to fetch price'
-        }), 404

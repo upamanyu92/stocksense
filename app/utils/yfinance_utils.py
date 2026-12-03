@@ -1,6 +1,5 @@
 import time
 import logging
-import os
 import yfinance as yf
 import pandas as pd
 from typing import Dict, Any, Optional, List
@@ -105,99 +104,6 @@ def get_quote_with_retry(symbol: str, max_retries: int = 3, delay: int = 1) -> O
     if last_exception:
         raise last_exception
     return None
-
-
-def get_indian_stocks() -> Dict[str, str]:
-    """
-    Get a list of Indian stocks traded on BSE and NSE.
-    
-    Returns:
-        Dictionary mapping stock symbols to company names
-    """
-    logging.info("Fetching Indian stock list...")
-    
-    # Try to load from the existing stk.json file
-    # First check in the root directory
-    current_dir = os.path.dirname(os.path.abspath(__file__))
-    base_dir = os.path.join(current_dir, '..', '..')
-    stock_file_path = os.path.join(base_dir, 'stk.json')
-    
-    if os.path.exists(stock_file_path):
-        stocks = download_stock_list_from_file(stock_file_path)
-        logging.info(f"Loaded {len(stocks)} Indian stocks from {stock_file_path}")
-        return stocks
-    
-    # Fallback: try app/static/stk.json
-    stock_file_path = os.path.join(base_dir, 'app', 'static', 'stk.json')
-    if os.path.exists(stock_file_path):
-        stocks = download_stock_list_from_file(stock_file_path)
-        logging.info(f"Loaded {len(stocks)} Indian stocks from {stock_file_path}")
-        return stocks
-    
-    # If no file found, return empty dict
-    logging.warning(
-        "Stock list file not found. Ensure stk.json exists in the project root "
-        "or app/static directory."
-    )
-    return {}
-
-
-def verify_symbol(symbol: str) -> Optional[str]:
-    """
-    Verify if a stock symbol exists and return company name.
-    
-    Args:
-        symbol: Stock symbol to verify (e.g., 'RELIANCE.BO')
-    
-    Returns:
-        Company name if symbol exists, None otherwise
-    """
-    try:
-        ticker = yf.Ticker(symbol)
-        info = ticker.info
-        if info and 'symbol' in info:
-            return info.get('longName') or info.get('shortName')
-        return None
-    except Exception as e:
-        logging.error(f"Error verifying symbol {symbol}: {e}")
-        return None
-
-
-def download_stock_list_from_file(file_path: str) -> Dict[str, str]:
-    """
-    Download stock list from a local file.
-    This can be used to load stock symbols from a pre-existing list.
-    
-    Args:
-        file_path: Path to JSON file containing stock mappings
-    
-    Returns:
-        Dictionary mapping symbols to company names
-    """
-    import json
-    try:
-        with open(file_path, 'r') as f:
-            return json.load(f)
-    except Exception as e:
-        logging.error(f"Error loading stock list from {file_path}: {e}")
-        return {}
-
-
-def get_nifty_stocks() -> List[Dict[str, str]]:
-    """
-    Get list of NIFTY index stocks.
-    
-    Returns:
-        List of dictionaries with stock information
-    """
-    # Download NIFTY 50 constituents
-    try:
-        # This is a placeholder - in production, fetch from NSE or use a curated list
-        nifty = []
-        return nifty
-    except Exception as e:
-        logging.error(f"Error fetching NIFTY stocks: {e}")
-        return []
 
 
 def search_companies_by_name(

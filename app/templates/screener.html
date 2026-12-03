@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Small-cap screener — StockSense{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/screener.css') }}">{% endblock %}
+{% block body_class %}screener{% endblock %}
+
+{% block content %}
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Small-cap screener</h1>
+            <p class="page-lead">Removes common traps first (hard-to-sell, under exchange surveillance, pumped, heavy debt),
+                then ranks what is left on independent signals and keeps only stocks where several agree.
+                No screen predicts winners; the check below says whether this one has beaten random picks.</p>
+        </div>
+        <div class="run-box" data-can-run="{{ 'yes' if can_run else 'no' }}">
+            {% if can_run %}
+            <label for="positionInput">Your position size (₹)</label>
+            <input id="positionInput" type="number" min="10000" step="10000" value="500000">
+            <button id="runBtn" class="btn-accent" type="button"><i class="fas fa-play" aria-hidden="true"></i> Run a new screen</button>
+            {% else %}
+            <p class="muted">Only an admin can start a new run.</p>
+            {% endif %}
+            <p id="runStatus" class="run-status" role="status" aria-live="polite"></p>
+        </div>
+    </div>
+
+    <div id="emptyState" class="surface empty" hidden>
+        <h2>No screen has been run yet</h2>
+        <p>A run reads NSE's Nifty Smallcap 250 list and public daily files, then prices and company results from
+            Yahoo Finance. It takes about two minutes.</p>
+    </div>
+
+    <div id="results" hidden>
+        <section class="stat-row" id="stats" aria-label="Summary"></section>
+        <section class="surface" id="checkBox" aria-labelledby="checkTitle"></section>
+
+        <section class="surface">
+            <div class="section-head">
+                <h2 id="topTitle">Top picks</h2>
+                <p class="muted" id="topNote"></p>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table" id="topTable">
+                    <caption class="sr-only">Top stocks with family scores, stop level and risk</caption>
+                </table>
+            </div>
+            <p class="legend muted" id="familyLegend"></p>
+        </section>
+
+        <div class="two-col">
+            <section class="surface">
+                <h2>Filter funnel</h2>
+                <table class="data-table compact" id="funnelTable"></table>
+            </section>
+            <section class="surface">
+                <h2>Not checked</h2>
+                <p class="muted small">Missing data never removes a stock, but "not checked" is not the same as "clean".</p>
+                <table class="data-table compact" id="coverageTable"></table>
+                <p class="muted small" id="notUsed"></p>
+            </section>
+        </div>
+
+        <section class="surface" id="nearBox">
+            <h2>Near misses</h2>
+            <table class="data-table compact" id="nearTable"></table>
+        </section>
+
+        <section class="surface" id="chartsBox">
+            <h2>Charts</h2>
+            <div class="charts" id="charts"></div>
+        </section>
+
+        <section class="surface">
+            <details>
+                <summary id="removedSummary">Removed stocks</summary>
+                <table class="data-table compact" id="removedTable"></table>
+            </details>
+        </section>
+
+        <p class="disclaimer" id="disclaimer"></p>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/screener.js') }}"></script>
+{% endblock %}

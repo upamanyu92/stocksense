@@ -23,8 +23,8 @@ class RealtimeChart {
         datasets: [{
           label: options.label || 'Stock Price',
           data: [],
-          borderColor: 'rgba(0, 212, 255, 1)',
-          backgroundColor: 'rgba(0, 212, 255, 0.1)',
+          borderColor: 'rgba(59, 130, 246, 1)',
+          backgroundColor: 'rgba(59, 130, 246, 0.1)',
           borderWidth: 2,
           tension: 0.4,
           fill: true
@@ -122,7 +122,7 @@ class MultiStockChart {
     this.maxDataPoints = options.maxDataPoints || 20;
     this.chart = null;
     this.colors = [
-      'rgba(0, 212, 255, 1)',
+      'rgba(59, 130, 246, 1)',
       'rgba(0, 255, 135, 1)',
       'rgba(255, 0, 110, 1)',
       'rgba(255, 170, 0, 1)',

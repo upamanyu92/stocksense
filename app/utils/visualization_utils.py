@@ -9,7 +9,7 @@ Depends on: matplotlib, seaborn, pandas, numpy (all in requirements.txt)
 import base64
 import io
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -345,63 +345,6 @@ def plot_forecast(
 # 5. Financial Statement Bar Chart
 # ---------------------------------------------------------------------------
 
-def plot_income_trends(
-    income_data: Dict[str, Any],
-    symbol: str,
-    metric: str = 'totalRevenue',
-    label: str = 'Total Revenue',
-) -> Optional[str]:
-    """
-    Bar chart of annual income-statement metrics over reporting periods.
-
-    Args:
-        income_data: Dict returned by ``get_income_statement()``.
-        symbol: Ticker symbol.
-        metric: Key name within each annualReport dict.
-        label: Human-readable label for the metric.
-
-    Returns:
-        base64-encoded PNG string, or None if data/matplotlib unavailable.
-    """
-    if not _MATPLOTLIB_AVAILABLE or not income_data:
-        return None
-
-    _apply_dark_theme()
-
-    reports = income_data.get('annualReports', [])[:5]  # Last 5 years
-    if not reports:
-        return None
-
-    dates = [r.get('fiscalDateEnding', '')[:4] for r in reports]
-    values = [_parse_float_safe(r.get(metric)) for r in reports]
-
-    # Filter out pairs where value is None
-    filtered = [(d, v) for d, v in zip(dates, values) if v is not None]
-    if not filtered:
-        return None
-    dates, values = zip(*filtered)
-
-    fig, ax = plt.subplots(figsize=(10, 5), facecolor='#0d1117')
-    ax.set_facecolor('#0d1117')
-
-    bar_colours = ['#3fb950' if v >= 0 else '#f85149' for v in values]
-    bars = ax.bar(dates, [abs(v) for v in values], color=bar_colours, alpha=0.85, width=0.5)
-
-    # Value labels on bars
-    for bar, val in zip(bars, values):
-        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(),
-                _human_number(val), ha='center', va='bottom', color='#c9d1d9', fontsize=9)
-
-    ax.set_title(f'{symbol} — {label} (Annual)', color='#c9d1d9', fontsize=13)
-    ax.set_ylabel(label, color='#8b949e')
-    ax.tick_params(colors='#8b949e')
-    ax.grid(axis='y', color='#21262d', linewidth=0.5)
-    ax.spines[:].set_color('#30363d')
-
-    plt.tight_layout()
-    return _fig_to_base64(fig)
-
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -430,10 +373,3 @@ def _percent(value: Any) -> str:
     except (ValueError, TypeError):
         return str(value)
 
-
-def _parse_float_safe(value: Any) -> Optional[float]:
-    """Return float or None if value cannot be converted."""
-    try:
-        return float(str(value).replace(',', ''))
-    except (ValueError, TypeError):
-        return None

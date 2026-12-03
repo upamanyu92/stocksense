@@ -2,111 +2,13 @@
 NSE Securities Management - handles loading and managing NSE stocks in database
 """
 import logging
-import json
-import os
-from typing import List, Dict, Any, Optional
-from datetime import datetime
+from typing import List, Dict
 
 logger = logging.getLogger(__name__)
 
 
 class NSESecuritiesService:
     """Service for managing NSE securities in the database"""
-
-    @staticmethod
-    def load_nse_securities_from_file(file_path: str) -> List[Dict[str, Any]]:
-        """
-        Load NSE securities from a JSON file (stk.json).
-
-        Args:
-            file_path: Path to stk.json file
-
-        Returns:
-            List of securities data
-        """
-        try:
-            if not os.path.exists(file_path):
-                logger.warning(f"Securities file not found: {file_path}")
-                return []
-
-            with open(file_path, 'r') as f:
-                securities_data = json.load(f)
-
-            logger.info(f"Loaded {len(securities_data)} securities from {file_path}")
-            return securities_data
-
-        except Exception as e:
-            logger.error(f"Error loading NSE securities file: {e}")
-            return []
-
-    @staticmethod
-    def add_securities_to_db(securities: Dict[str, str], db_connection) -> Dict[str, Any]:
-        """
-        Add NSE securities to database.
-
-        Args:
-            securities: Dictionary of {code: company_name}
-            db_connection: Database connection
-
-        Returns:
-            Dictionary with results (added, skipped, errors)
-        """
-        try:
-            cursor = db_connection.cursor()
-            added = 0
-            skipped = 0
-            errors = 0
-
-            for code, company_name in securities.items():
-                try:
-                    # Check if already exists
-                    cursor.execute(
-                        'SELECT id FROM stock_quotes WHERE scrip_code = ?',
-                        (code,)
-                    )
-
-                    if cursor.fetchone():
-                        skipped += 1
-                        continue
-
-                    # Insert new security
-                    cursor.execute('''
-                        INSERT INTO stock_quotes 
-                        (scrip_code, company_name, security_id, updated_on)
-                        VALUES (?, ?, ?, ?)
-                    ''', (code, company_name, code, datetime.now().isoformat()))
-
-                    added += 1
-
-                    if added % 100 == 0:
-                        db_connection.commit()
-                        logger.info(f"Added {added} securities so far...")
-
-                except Exception as e:
-                    logger.error(f"Error adding security {code}: {e}")
-                    errors += 1
-                    continue
-
-            db_connection.commit()
-
-            return {
-                'added': added,
-                'skipped': skipped,
-                'errors': errors,
-                'total': len(securities),
-                'success': True
-            }
-
-        except Exception as e:
-            logger.error(f"Error in add_securities_to_db: {e}")
-            return {
-                'added': 0,
-                'skipped': 0,
-                'errors': len(securities),
-                'total': len(securities),
-                'success': False,
-                'error': str(e)
-            }
 
     @staticmethod
     def get_available_securities(db_connection, limit: int = None) -> List[Dict[str, str]]:

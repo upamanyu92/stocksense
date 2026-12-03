@@ -1,8 +1,30 @@
 {% extends 'base.html' %}
-
-{% block content %}
-<h2>Notifications</h2>
-<div id="notifications-list">Loading...</div>
-<script src="/static/alerts.js"></script>
+{% block title %}Notifications — StockSense{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+{% block head %}
+<style>
+  #notifications-list ul { list-style: none; margin: 0; padding: 0; }
+  #notifications-list li {
+    padding: 14px 16px; border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary); font-size: 0.93rem;
+  }
+  #notifications-list li:last-child { border-bottom: 0; }
+  .notif-status { color: var(--text-secondary); padding: 24px 16px; text-align: center; }
+</style>
 {% endblock %}
 
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Notifications</h1>
+        <p class="page-lead">Alerts and updates about stocks you follow. This page refreshes every 30 seconds.</p>
+    </div>
+</div>
+<div class="surface" style="padding: 0;">
+    <div id="notifications-list" class="notif-status" aria-live="polite">Loading…</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='alerts.js') }}"></script>
+{% endblock %}

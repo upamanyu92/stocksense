@@ -10,20 +10,17 @@ from flask_socketio import SocketIO, emit
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.api.agentic_routes import agentic_api
-from app.api.alert_routes import bp as alert_bp
+from app.api.analysis_routes import analysis_bp
 from app.api.alpha_vantage_routes import alpha_vantage_bp
 from app.api.auth_routes import auth_bp
-from app.api.backtest_routes import backtest_bp
 from app.api.chat_routes import chat_bp
-from app.api.copilot_routes import copilot_bp
 from app.api.dashboard_routes import dashboard_bp
-from app.api.llm_routes import llm_bp
 from app.api.notification_routes import notification_bp
-from app.api.nse_routes import nse_bp
 from app.api.portfolio_routes import portfolio_bp
 from app.api.prediction_routes import prediction_bp
 from app.api.premium_dashboard_routes import premium_dashboard_bp
 from app.api.price_stream_routes import price_stream_bp
+from app.api.screener_routes import screener_bp
 from app.api.settings_routes import settings_bp
 from app.api.stock_routes import stock_bp
 from app.api.system_routes import system_bp
@@ -99,25 +96,9 @@ except Exception as e:
     logging.error(f"Failed to initialize database schema: {e}")
     # Continue anyway - schema might already exist
 
-# Initialize LLM based on system setting
-try:
-    from app.db.services.system_settings_service import SystemSettingsService
-    active_agent = SystemSettingsService.get_setting('active_llm_agent', 'ollama')
-
-    if active_agent == 'ollama':
-        logging.info("Initializing Ollama local LLM...")
-        Config.initialize_ollama()
-        logging.info("Ollama local LLM initialized successfully")
-    elif active_agent == 'copilot':
-        logging.info("Active agent set to Copilot. Skipping Ollama initialization.")
-    elif active_agent == 'gemini':
-        logging.info("Active agent set to Gemini. Skipping Ollama initialization.")
-    else:
-        logging.info(f"Unknown active agent: {active_agent}. Initializing Ollama as fallback...")
-        Config.initialize_ollama()
-except Exception as e:
-    logging.warning(f"LLM initialization warning: {e}")
-    logging.warning("Predictions may not work correctly until the configured LLM is available")
+# LLM: the local Claude CLI is the only backend. Missing CLI is not fatal —
+# every feature falls back to deterministic templates.
+Config.check_llm()
 
 template_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), 'templates'))
 app = Flask(__name__, template_folder=template_dir)
@@ -177,7 +158,6 @@ login_manager.login_message = 'Please log in to access this page.'
 # Register blueprints
 app.register_blueprint(auth_bp)
 app.register_blueprint(alpha_vantage_bp)
-app.register_blueprint(copilot_bp)
 app.register_blueprint(watchlist_bp)
 app.register_blueprint(prediction_bp)
 app.register_blueprint(stock_bp)
@@ -185,15 +165,13 @@ app.register_blueprint(system_bp)
 app.register_blueprint(price_stream_bp)
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(chat_bp)
-app.register_blueprint(alert_bp)
 app.register_blueprint(notification_bp)
-app.register_blueprint(backtest_bp)
-app.register_blueprint(llm_bp)
-app.register_blueprint(nse_bp)
 app.register_blueprint(premium_dashboard_bp)
 app.register_blueprint(agentic_api)
 app.register_blueprint(portfolio_bp)
 app.register_blueprint(settings_bp)
+app.register_blueprint(analysis_bp)
+app.register_blueprint(screener_bp)
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -306,5 +284,4 @@ if __name__ == '__main__':
     else:
         logging.info("Background worker disabled by default - use admin UI to enable")
     
-    # inactive_stock_worker.start()  # Start retry worker for inactive stocks
     socketio.run(app, host='0.0.0.0', debug=False, port=port, allow_unsafe_werkzeug=True)  # nosec B104

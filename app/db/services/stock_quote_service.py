@@ -1,7 +1,7 @@
 """
 Stock Quote database service for managing stock_quotes table operations
 """
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 import logging
 from app.db.session_manager import get_session_manager
 from app.db.data_models import StockQuote
@@ -42,45 +42,6 @@ class StockQuoteService:
             return None
 
     @staticmethod
-    def insert_from_dict(quote_dict: Dict[str, Any]) -> None:
-        """Insert stock quote from dictionary (legacy support)"""
-        db = get_session_manager()
-
-        data = {
-            'company_name': quote_dict.get('companyName', None),
-            'current_value': float(quote_dict.get('currentValue', 0.0)),
-            'change': float(quote_dict.get('change', 0.0)),
-            'p_change': float(quote_dict.get('pChange', 0.0)),
-            'updated_on': quote_dict.get('updatedOn', None),
-            'security_id': quote_dict.get('securityID', None),
-            'scrip_code': quote_dict.get('scripCode', None),
-            'group_type': quote_dict.get('group', None),
-            'face_value': float(quote_dict.get('faceValue', 0.0)),
-            'industry': quote_dict.get('industry', None),
-            'previous_close': float(quote_dict.get('previousClose', 0.0)),
-            'previous_open': float(quote_dict.get('previousOpen', 0.0)),
-            'day_high': float(quote_dict.get('dayHigh', 0.0)),
-            'day_low': float(quote_dict.get('dayLow', 0.0)),
-            'high_52week': float(quote_dict.get('52weekHigh', 0.0)),
-            'low_52week': float(quote_dict.get('52weekLow', 0.0)),
-            'weighted_avg_price': float(quote_dict.get('weightedAvgPrice', 0.0)),
-            'total_traded_value': quote_dict.get('totalTradedValue', None),
-            'total_traded_quantity': quote_dict.get('totalTradedQuantity', None),
-            'two_week_avg_quantity': quote_dict.get('2WeekAvgQuantity', None),
-            'market_cap_full': quote_dict.get('marketCapFull', None),
-            'market_cap_free_float': quote_dict.get('marketCapFreeFloat', None)
-        }
-        
-        columns = ', '.join(data.keys())
-        placeholders = ', '.join(['?' for _ in data])
-        sql = f'INSERT OR REPLACE INTO stock_quotes ({columns}) VALUES ({placeholders})'
-        
-        try:
-            db.insert(sql, tuple(data.values()))
-        except Exception as e:
-            logging.error(f"Error inserting stock quote: {e}")
-
-    @staticmethod
     def get_by_id(quote_id: int) -> Optional[StockQuote]:
         """Get stock quote by ID"""
         db = get_session_manager()
@@ -90,22 +51,6 @@ class StockQuoteService:
             return StockQuote(**row)
         return None
     
-    @staticmethod
-    def get_by_company_name(company_name: str) -> Optional[StockQuote]:
-        """Get stock quote by company name"""
-        db = get_session_manager()
-        row = db.fetch_one('SELECT * FROM stock_quotes WHERE company_name = ?', (company_name,))
-
-        if row:
-            return StockQuote(**row)
-        return None
-    
-    @staticmethod
-    def search_by_name(company_name: str) -> List[Dict[str, Any]]:
-        """Search stock quotes by company name pattern"""
-        db = get_session_manager()
-        return db.fetch_all('SELECT * FROM stock_quotes WHERE company_name LIKE ?', (f'%{company_name}%',))
-
     @staticmethod
     def get_batch(limit: int, offset: int) -> List[StockQuote]:
         """Get a batch of stock quotes"""

@@ -6,7 +6,7 @@ import logging
 import threading
 import time
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import List
 
 from app.utils.yfinance_utils import get_quote_with_retry
 from app.utils.util import get_db_connection
@@ -54,13 +54,6 @@ class StockPriceStreamer:
         self.stream_thread = threading.Thread(target=self._stream_loop, daemon=True)
         self.stream_thread.start()
         logging.info("Stock price streaming started")
-    
-    def stop_streaming(self):
-        """Stop the price streaming service"""
-        self.streaming = False
-        if self.stream_thread:
-            self.stream_thread.join(timeout=5)
-        logging.info("Stock price streaming stopped")
     
     def _stream_loop(self):
         """Main streaming loop"""
@@ -134,52 +127,5 @@ class StockPriceStreamer:
             except Exception as e:
                 logging.error(f"#Error fetching price for {symbol}: {e}")
     
-    def fetch_price_once(self, symbol: str) -> Dict[str, Any]:
-        """Fetch price for a single symbol immediately"""
-        try:
-            # Get stock info from database
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                SELECT security_id, company_name, stock_symbol FROM stock_quotes 
-                WHERE company_name = ? OR security_id = ? OR stock_symbol = ?
-                LIMIT 1
-            ''', (symbol, symbol, symbol))
-            stock = cursor.fetchone()
-            conn.close()
-            
-            if not stock:
-                return None
-            
-            # Get stock symbol (prefer stock_symbol, fallback to security_id with .BO)
-            stock_symbol = stock.get('stock_symbol')
-            if not stock_symbol:
-                stock_symbol = stock['security_id'] + '.BO'
-            
-            # Fetch live quote
-            logging.info(f"Fetching price for {stock_symbol}")
-            quote = get_quote_with_retry(stock_symbol)
-
-            if quote:
-                current_value = quote.get('currentValue', 0)
-                price_data = {
-                    'symbol': symbol,
-                    'security_id': stock['security_id'],
-                    'company_name': quote.get('companyName', stock['company_name']),
-                    'price': float(current_value) if isinstance(current_value, (int, float)) else float(str(current_value).replace(',', '')),
-                    'change': float(quote.get('change', 0)),
-                    'pChange': float(quote.get('pChange', 0)),
-                    'dayHigh': float(quote.get('dayHigh', 0)),
-                    'dayLow': float(quote.get('dayLow', 0)),
-                    'timestamp': datetime.now().isoformat()
-                }
-                
-                return price_data
-                
-        except Exception as e:
-            logging.error(f"Error fetching price for {symbol}: {e}")
-            return None
-
-
 # Global price streamer instance
 price_streamer = StockPriceStreamer()

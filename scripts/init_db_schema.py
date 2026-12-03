@@ -10,7 +10,6 @@ import sqlite3
 import os
 import sys
 import json
-from datetime import datetime
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -254,7 +253,13 @@ class SchemaManager:
             # Insert default active_llm_agent
             cursor.execute('''
                 INSERT OR IGNORE INTO system_settings (key, value, description)
-                VALUES ('active_llm_agent', 'copilot', 'The AI agent currently in use for predictions (ollama, gemini, copilot)')
+                VALUES ('active_llm_agent', 'claude_cli', 'LLM backend: the local Claude CLI (the only supported backend)')
+            ''')
+            # Migrate databases created when Ollama / Gemini / Copilot were supported.
+            cursor.execute('''
+                UPDATE system_settings
+                SET value = 'claude_cli', description = 'LLM backend: the local Claude CLI (the only supported backend)'
+                WHERE key = 'active_llm_agent' AND value IN ('ollama', 'gemini', 'copilot')
             ''')
 
             # ========== NOTIFICATIONS TABLE ==========

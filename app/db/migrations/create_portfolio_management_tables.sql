@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
     theme TEXT DEFAULT 'dark',
     onboarding_completed INTEGER DEFAULT 0,
     onboarding_step TEXT DEFAULT 'welcome',    -- 'welcome', 'model_setup', 'portfolio', 'watchlist', 'complete'
-    default_llm TEXT DEFAULT 'ollama',         -- 'ollama', 'gemini', 'copilot'
+    default_llm TEXT DEFAULT 'claude_cli',     -- the local Claude CLI is the only backend
     notifications_enabled INTEGER DEFAULT 1,
     email_digest_enabled INTEGER DEFAULT 0,
     risk_tolerance TEXT DEFAULT 'moderate',    -- 'conservative', 'moderate', 'aggressive'
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS portfolio_analysis (
     user_id INTEGER NOT NULL,
     analysis_type TEXT NOT NULL,  -- 'summary', 'risk', 'allocation', 'recommendation', 'performance'
     content TEXT NOT NULL,        -- JSON or markdown analysis content
-    model_used TEXT,              -- 'ollama', 'gemini', 'copilot', 'fallback'
+    model_used TEXT,              -- 'claude_cli' or 'fallback'
     confidence REAL DEFAULT 0.0,
     metadata TEXT,                -- JSON metadata
     created_at TEXT DEFAULT (datetime('now')),

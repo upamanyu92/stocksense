@@ -1,11 +1,10 @@
 """
 System utilities for disk space monitoring and model cleanup.
 """
-import os
 import shutil
 import psutil
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
 import logging
 
 
@@ -56,32 +55,6 @@ class DiskSpaceMonitor:
             'total_gb': total_size / (1024 ** 3),
             'model_count': model_count
         }
-    
-    @staticmethod
-    def list_saved_models() -> List[Dict]:
-        """List all saved models with their sizes and dates"""
-        model_dir = Path('model/saved_models')
-        
-        if not model_dir.exists():
-            return []
-        
-        models = []
-        for model_folder in model_dir.iterdir():
-            if model_folder.is_dir():
-                model_file = model_folder / 'model.h5'
-                if model_file.exists():
-                    stat = model_file.stat()
-                    models.append({
-                        'path': str(model_folder),
-                        'name': model_folder.name,
-                        'size_mb': stat.st_size / (1024 ** 2),
-                        'modified': stat.st_mtime,
-                        'model_file': str(model_file)
-                    })
-        
-        # Sort by modified time (oldest first)
-        models.sort(key=lambda x: x['modified'])
-        return models
     
     @staticmethod
     def cleanup_old_models(keep_newest: int = 2) -> Dict[str, any]:
@@ -148,13 +121,3 @@ class DiskSpaceMonitor:
             'space_freed_gb': space_freed / (1024 ** 3)
         }
     
-    @staticmethod
-    def auto_cleanup_if_low_space() -> Dict[str, any]:
-        """Automatically cleanup models if disk space is low"""
-        disk_usage = DiskSpaceMonitor.get_disk_usage()
-        
-        if disk_usage.get('is_low', False):
-            logging.warning(f"Low disk space detected: {disk_usage.get('percent_free', 0):.2f}% free")
-            return DiskSpaceMonitor.cleanup_old_models(keep_newest=1)
-        
-        return {'cleanup_needed': False}

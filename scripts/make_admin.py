@@ -5,9 +5,8 @@ import sys
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Import Config from app.config.py (not the app/config/ directory)
 try:
-    from app.config import Config
+    from app.config_settings import Config
     DB_PATH = Config.DB_PATH
 except ImportError:
     # Fallback if Config cannot be imported

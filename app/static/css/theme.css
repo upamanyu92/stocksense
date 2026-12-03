@@ -1,0 +1,281 @@
+/* ==========================================================================
+   StockSense theme — the one palette, type and page shell for every page.
+
+   Load order on every page:  [vendor CSS, e.g. Bootstrap] → theme.css → page CSS.
+   Pages style themselves with these tokens instead of their own colours, so a
+   change here restyles the whole app.
+   ========================================================================== */
+
+/* 1. Design tokens (shared with premium.css, which builds on them) */
+:root {
+  /* Core palette */
+  --color-profit: #00ff87;
+  --color-loss: #ff4757;
+  --color-ai: #3b82f6;
+  --color-premium: #ffd700;
+  --color-warning: #ffaa00;
+
+  /* Backgrounds */
+  --bg-oled: #000000;
+  --bg-deep: #0a0a0f;
+  --bg-surface: #101018;
+  --bg-card: #14141f;
+  --bg-card-hover: #1a1a2a;
+  --bg-elevated: #1e1e2e;
+  --bg-sidebar: #08080e;
+  --bg-header: rgba(10, 10, 15, 0.82);
+
+  /* Glass */
+  --glass-bg: rgba(20, 20, 31, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-blur: 18px;
+
+  /* Text */
+  --text-primary: #f0f0f5;
+  --text-secondary: #a0a0b8;
+  --text-muted: #5c5c72;
+  --text-inverse: #0a0a0f;
+
+  /* Borders & Rings */
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-card: rgba(255, 255, 255, 0.07);
+  --ring-focus: rgba(59, 130, 246, 0.45);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.65);
+  --shadow-glow-profit: 0 0 20px rgba(0, 255, 135, 0.15);
+  --shadow-glow-loss: 0 0 20px rgba(255, 71, 87, 0.15);
+  --shadow-glow-ai: 0 0 24px rgba(59, 130, 246, 0.2);
+  --shadow-glow-premium: 0 0 24px rgba(255, 215, 0, 0.18);
+
+  /* Gradients */
+  --gradient-profit: linear-gradient(135deg, #00ff87, #00c9ff);
+  --gradient-loss: linear-gradient(135deg, #ff4757, #ff6b81);
+  --gradient-ai: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  --gradient-premium: linear-gradient(135deg, #ffd700, #ff9f00);
+  --gradient-card: linear-gradient(160deg, rgba(255, 255, 255, 0.04) 0%, transparent 100%);
+  --gradient-hero: linear-gradient(145deg, #0a0a0f 0%, #0d1117 50%, #0a0a0f 100%);
+  --gradient-heatmap-breadth: linear-gradient(
+    90deg,
+    var(--color-loss) 0%,
+    var(--color-warning) 45%,
+    var(--color-profit) 100%
+  );
+  --heatmap-shimmer-duration: 4.5s;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Spacing scale */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* Sidebar */
+  --sidebar-width-expanded: 240px;
+  --sidebar-width-collapsed: 72px;
+
+  /* Transitions */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.18s var(--ease-out-expo);
+  --transition-base: 0.3s var(--ease-out-expo);
+  --transition-slow: 0.5s var(--ease-out-expo);
+
+  /* Z-index scale */
+  --z-sidebar: 100;
+  --z-header: 90;
+  --z-modal-backdrop: 200;
+  --z-modal: 210;
+  --z-toast: 300;
+  --z-chat: 250;
+}
+
+/* Semantic aliases for page stylesheets (Learn, Stocks, Operations, auth…) */
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --accent: var(--color-ai);
+  --accent-hover: #2563eb;
+  --accent-text: #8fb6ff;          /* readable blue for text and links on dark */
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --good: #34d399;                 /* calmer than --color-profit for body text */
+  --good-soft: rgba(52, 211, 153, 0.12);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.12);
+  --bad: #ff6b7a;
+  --bad-soft: rgba(255, 71, 87, 0.13);
+  --line: rgba(255, 255, 255, 0.08);
+  --input-bg: #0d0d16;
+  --appbar-height: 64px;
+  --page-max: 1240px;
+  --page-narrow: 980px;
+  color-scheme: dark;
+}
+
+/* 2. Base */
+body.app *, body.app *::before, body.app *::after { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body.app {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  background: var(--bg-oled);   /* same backdrop as the main dashboard */
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+body.app a { color: var(--accent-text); }
+body.app :focus-visible { outline: 2px solid var(--ring-focus); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 1000; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--accent); color: #fff !important; text-decoration: none; }
+.skip-link:focus { top: 10px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); }
+
+/* 3. App bar (same look as the dashboard header) */
+.appbar {
+  position: sticky; top: 0; z-index: var(--z-header);
+  background: var(--bg-header);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  border-bottom: 1px solid var(--border-subtle);
+}
+.appbar-inner {
+  max-width: var(--page-max); margin: 0 auto; padding: 0 24px;
+  height: calc(var(--appbar-height) - 1px); display: flex; align-items: center; gap: 24px;   /* + 1px border = dashboard header */
+}
+.appbar-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text-primary) !important; font-weight: 700; font-size: 1.05rem; flex-shrink: 0; }
+.brand-icon {
+  width: 34px; height: 34px; border-radius: var(--radius-md); background: var(--gradient-ai);
+  display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 0.85rem; flex-shrink: 0;
+}
+.appbar-nav { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.appbar-link {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm);
+  color: var(--text-secondary) !important; text-decoration: none; font-size: 0.9rem; font-weight: 500; white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.appbar-link i { font-size: 0.85rem; opacity: 0.85; }
+.appbar-link:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-primary) !important; }
+.appbar-link.active { background: var(--accent-soft); color: var(--accent-text) !important; }
+.appbar-user { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.appbar-icon-btn {
+  width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm);
+  color: var(--text-secondary) !important; text-decoration: none; transition: background var(--transition-fast), color var(--transition-fast);
+}
+.appbar-icon-btn:hover, .appbar-icon-btn.active { background: rgba(255, 255, 255, 0.06); color: var(--text-primary) !important; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--gradient-ai); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0;
+}
+.appbar-username { font-size: 0.88rem; color: var(--text-secondary); margin: 0 6px 0 4px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .appbar-inner { flex-wrap: wrap; height: auto; padding: 10px 16px 0; gap: 8px 12px; }
+  .appbar-user { margin-left: auto; }
+  .appbar-username { display: none; }
+  .appbar-nav { order: 3; flex-basis: 100%; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+  .appbar-nav::-webkit-scrollbar { display: none; }
+  .appbar-nav { gap: 2px; }
+  .appbar-link { padding: 7px 8px; font-size: 0.86rem; }
+  .appbar-link i { display: none; }   /* text only, so all links fit on a phone */
+}
+
+/* 4. Page layout */
+.page { width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 28px 24px 8px; flex: 1; }
+.page-narrow { max-width: var(--page-narrow); }
+.page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+.page-title { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; margin: 0; color: var(--text-primary); }
+.page-lead { color: var(--text-secondary); margin: 6px 0 0; max-width: 680px; }
+@media (max-width: 640px) { .page { padding: 20px 16px 8px; } .page-title { font-size: 1.35rem; } }
+
+.app-footer { width: 100%; max-width: var(--page-max); margin: 24px auto 0; padding: 16px 24px 28px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 0.8rem; }
+.app-footer p { margin: 0; }
+
+/* 5. Shared components */
+.surface { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-lg); padding: 20px; }
+.btn-accent, .btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius-md);
+  padding: 11px 20px; font: 600 0.95rem var(--font-sans); cursor: pointer; text-decoration: none;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+.btn-accent { background: var(--accent); color: #fff !important; border: 1px solid transparent; }
+.btn-accent:hover { background: var(--accent-hover); }
+.btn-accent:active { transform: translateY(1px); }
+.btn-accent:disabled { opacity: 0.6; cursor: wait; }
+.btn-ghost { background: transparent; color: var(--text-primary) !important; border: 1px solid var(--border-card); }
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.05); }
+.input {
+  width: 100%; padding: 11px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-card);
+  background: var(--input-bg); color: var(--text-primary); font: 400 1rem var(--font-sans);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.input::placeholder { color: var(--text-muted); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring-focus); }
+.field { display: block; margin-bottom: 16px; }
+.field-label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+.notice { padding: 10px 14px; border-radius: var(--radius-md); margin-bottom: 16px; font-size: 0.9rem; border: 1px solid transparent; }
+.notice-error, .notice-danger { background: var(--bad-soft); border-color: rgba(255, 71, 87, 0.3); color: #ffb3bb; }
+.notice-success { background: var(--good-soft); border-color: rgba(52, 211, 153, 0.3); color: #a7f3d0; }
+.notice-info, .notice-message, .notice-warning { background: var(--accent-soft); border-color: rgba(59, 130, 246, 0.3); color: var(--accent-text); }
+.empty-state { text-align: center; color: var(--text-secondary); padding: 40px 16px; }
+.empty-state i { font-size: 1.8rem; color: var(--text-muted); display: block; margin-bottom: 10px; }
+
+/* 6. Sign-in and register */
+.auth-shell {
+  flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 16px;
+  background: radial-gradient(900px 500px at 50% -10%, rgba(59, 130, 246, 0.12), transparent 70%);
+}
+.auth-card { width: min(420px, 100%); background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-lg); }
+.auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; margin-bottom: 20px; }
+.auth-title { font-size: 1.4rem; font-weight: 700; margin: 0 0 4px; }
+.auth-lead { color: var(--text-secondary); margin: 0 0 24px; font-size: 0.92rem; }
+.auth-card .btn-accent { width: 100%; margin-top: 4px; }
+.auth-alt { text-align: center; margin: 20px 0 0; color: var(--text-secondary); font-size: 0.9rem; }
+
+/* 7. Bootstrap pages (Operations, All stocks, Admin) follow the same palette */
+[data-bs-theme="dark"] body.app {
+  --bs-body-bg: var(--bg-oled);
+  --bs-body-color: var(--text-primary);
+  --bs-body-font-family: var(--font-sans);
+  --bs-secondary-color: var(--text-secondary);
+  --bs-tertiary-color: var(--text-muted);
+  --bs-border-color: var(--border-card);
+  --bs-secondary-bg: var(--bg-elevated);
+  --bs-tertiary-bg: var(--bg-card);
+  --bs-emphasis-color: #fff;
+  --bs-link-color: var(--accent-text);
+  --bs-link-color-rgb: 143, 182, 255;
+  --bs-link-hover-color: #b9d0ff;
+  --bs-primary: #3b82f6;
+  --bs-primary-rgb: 59, 130, 246;
+  --bs-success-rgb: 52, 211, 153;
+  --bs-danger-rgb: 255, 71, 87;
+  --bs-warning-rgb: 251, 191, 36;
+  --bs-focus-ring-color: var(--ring-focus);
+}
+[data-bs-theme="dark"] body.app .card { --bs-card-bg: var(--bg-card); --bs-card-border-color: var(--border-card); --bs-card-cap-bg: rgba(255, 255, 255, 0.02); border-radius: var(--radius-lg); }
+[data-bs-theme="dark"] body.app .table { --bs-table-bg: transparent; --bs-table-border-color: var(--border-card); --bs-table-hover-bg: rgba(255, 255, 255, 0.03); }
+[data-bs-theme="dark"] body.app .form-control,
+[data-bs-theme="dark"] body.app .form-select { background-color: var(--input-bg); border-color: var(--border-card); color: var(--text-primary); }
+[data-bs-theme="dark"] body.app .form-control:focus,
+[data-bs-theme="dark"] body.app .form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring-focus); }
+[data-bs-theme="dark"] body.app .btn-primary { --bs-btn-bg: #3b82f6; --bs-btn-border-color: #3b82f6; --bs-btn-hover-bg: #2563eb; --bs-btn-hover-border-color: #2563eb; --bs-btn-active-bg: #1d4ed8; }
+[data-bs-theme="dark"] body.app .modal { --bs-modal-bg: var(--bg-card); --bs-modal-border-color: var(--border-card); }
+
+/* 8. Older Bootstrap pages keep their own containers; the shared .page sets the width. */
+.page-legacy .dashboard-container,
+.page-legacy .stocks-container { max-width: none; margin: 0; padding: 0; }
+.ops-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: 0.85rem; color: var(--text-secondary); }
