@@ -164,6 +164,51 @@ class YFinanceProvider:
 
         return self._cached(f'n:{symbol}', load)
 
+    def financials(self, symbol: str) -> Dict[str, Any]:
+        """Quarterly revenue and profit, yearly EBIT, interest and operating cash flow, analyst revisions.
+
+        Plain JSON-friendly values, newest first. yfinance only has the latest filings, so this is not
+        point-in-time data and must not be used to backtest.
+        """
+        import yfinance as yf
+
+        def rows(frame, wanted):
+            out = []
+            if frame is None or len(frame) == 0:
+                return out
+            for col in frame.columns:
+                rec = {'end': pd.Timestamp(col).strftime('%Y-%m-%d')}
+                for key, label in wanted.items():
+                    v = frame.at[label, col] if label in frame.index else None
+                    rec[key] = None if v is None or pd.isna(v) else float(v)
+                out.append(rec)
+            return sorted(out, key=lambda r: r['end'], reverse=True)
+
+        def load():
+            t = yf.Ticker(symbol)
+            out: Dict[str, Any] = {'quarters': [], 'years': [], 'revisions': None}
+            try:
+                out['quarters'] = rows(t.quarterly_income_stmt, {'revenue': 'Total Revenue', 'net_income': 'Net Income'})
+                years = rows(t.income_stmt, {'ebit': 'EBIT', 'interest': 'Interest Expense'})
+                cash = {r['end']: r['ocf'] for r in rows(t.cashflow, {'ocf': 'Operating Cash Flow'})}
+                for y in years:
+                    y['ocf'] = cash.get(y['end'])
+                out['years'] = years
+            except Exception as exc:
+                logger.info('financial statements unavailable for %s: %s', symbol, exc)
+            try:
+                rev = t.eps_revisions
+                if rev is not None and len(rev):
+                    years = rev.reindex(['0y', '+1y'])
+                    up = years.get('upLast30days', pd.Series(dtype=float)).fillna(0).sum()
+                    down = years.get('downLast30days', pd.Series(dtype=float)).fillna(0).sum()
+                    out['revisions'] = {'up30': float(up), 'down30': float(down)}
+            except Exception as exc:
+                logger.info('estimate revisions unavailable for %s: %s', symbol, exc)
+            return out
+
+        return self._cached(f'f:{symbol}', load)
+
     def load(self, symbol: str) -> StockData:
         history = self.history(symbol)
         if history.empty:

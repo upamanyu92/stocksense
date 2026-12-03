@@ -37,8 +37,9 @@ BAD_INFO = {
 class FakeProvider:
     """Stands in for YFinanceProvider: maps Yahoo symbols to synthetic data."""
 
-    def __init__(self, stocks, benchmark=None, results=None, headlines=None):
+    def __init__(self, stocks, benchmark=None, results=None, headlines=None, financials=None):
         self.stocks = stocks  # {yahoo_symbol: (history, info)}
+        self.fin = financials or {}         # {yahoo_symbol: financials dict}
         self.results = results or {}        # {yahoo_symbol: [date, ...]}
         self.headlines = headlines or {}    # {yahoo_symbol: [news dict, ...]}
         self.benchmark = benchmark if benchmark is not None else make_history(seed=99, drift=0.0003, vol=0.01, start_price=18000)
@@ -60,6 +61,12 @@ class FakeProvider:
 
     def news(self, symbol):
         return list(self.headlines.get(symbol, []))
+
+    def info(self, symbol):
+        return dict(self.stocks[symbol][1]) if symbol in self.stocks else {}
+
+    def financials(self, symbol):
+        return self.fin.get(symbol, {})
 
 
 def with_results_jumps(hist, every=63, jump_sd=6.0, seed=7, first=40):

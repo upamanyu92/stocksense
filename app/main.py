@@ -20,6 +20,7 @@ from app.api.portfolio_routes import portfolio_bp
 from app.api.prediction_routes import prediction_bp
 from app.api.premium_dashboard_routes import premium_dashboard_bp
 from app.api.price_stream_routes import price_stream_bp
+from app.api.screener_routes import screener_bp
 from app.api.settings_routes import settings_bp
 from app.api.stock_routes import stock_bp
 from app.api.system_routes import system_bp
@@ -170,6 +171,7 @@ app.register_blueprint(agentic_api)
 app.register_blueprint(portfolio_bp)
 app.register_blueprint(settings_bp)
 app.register_blueprint(analysis_bp)
+app.register_blueprint(screener_bp)
 
 @login_manager.user_loader
 def load_user(user_id):

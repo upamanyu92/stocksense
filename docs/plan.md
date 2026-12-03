@@ -81,6 +81,7 @@ stocksense/
 | `auth_bp` | `/` | Login / logout / registration |
 | `alpha_vantage_bp` | `/api/av` | yfinance-based market data (Alpha Vantage routes preserved for compatibility) |
 | `analysis_bp` | `/learn` + `/api/analyze` | Report card page, report/explain/compare/glossary/method/llm-status |
+| `screener_bp` | `/screener` + `/api/screener` | Small-cap screener page, latest run, status, admin-only background run, charts |
 | `prediction_bp` | `/api/predictions` | Standard ML predictions |
 | `agentic_api` | `/api/agentic` | Agentic predict, feedback, performance, health |
 | `stock_bp` | `/api/stocks` | Stock search and info |
@@ -181,6 +182,26 @@ The **local Claude CLI** is the only LLM backend (Ollama, Gemini and Copilot wer
 `app/quant/engine.analyze(symbol, horizon)` → report card. Calibration constants live in
 `app/quant/calibration.py` and are regenerated with `python -m scripts.calibrate_engine`. Findings: ranges are
 well calibrated, risk is predictable, direction is not — so the score is a health check, not a prediction.
+
+## 8b. Small-cap screener
+
+`app/quant/screen/run.run_screen()` → JSON result; `app/quant/screen/report.write()` saves it with a Markdown
+report and charts under `data/screener/runs/`. The steps run in this order, so fundamentals are only downloaded for
+stocks that pass the cheap price checks:
+
+1. NSE index list
+2. price filters: liquidity, surveillance, pump pattern
+3. fundamentals
+4. governance, balance-sheet and value-trap filters
+5. signal families
+6. agreement and ranking
+7. stops and the engine view
+8. the price-only random-basket check
+
+Rules:
+- A filter whose data is missing returns `unknown`, which never removes a stock but is always reported.
+- A family with no data source (flows, catalysts) is listed as unused, never scored zero.
+- Yahoo fundamentals are not point-in-time, so the backtest uses price families only.
 
 ## 9. Testing
 

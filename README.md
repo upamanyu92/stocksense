@@ -47,6 +47,34 @@ recent headlines into this company / its industry / unrelated and explains each)
 a dictionary, side-by-side **compare**, and the choice of holding period (months / about a year / years),
 which re-weights the checks.
 
+**Small-cap screener** (`/screener`, or `python -m scripts.smallcap_screen`) for the NSE Nifty Smallcap 250:
+
+1. **Hard filters remove traps first.** These are:
+   - liquidity: your position must be no more than 2% of the stock's median daily traded value;
+   - surveillance: trade-for-trade series, a price band cut to 5% or 2%, or 5+ circuit-limit closes in 60 sessions;
+   - pump pattern: up 50% in 20 sessions on thin volume;
+   - balance sheet: debt/equity, interest cover, operating cash flow;
+   - value traps.
+
+   Pledge, promoter-holding, audit and ASM/GSM checks need hand-collected data in
+   `data/screener/governance.csv` (see `governance.example.csv`). Without that file they show as **not checked**,
+   never as clean.
+2. **Signal families**, each scored 0–100 as a percentile among the survivors:
+   - earnings momentum (growth, acceleration, analyst revisions);
+   - price momentum (3/6 months, vs its industry);
+   - accumulation (above the 50/200-day averages, NSE delivery % rising, volume surges).
+
+   Smart-money flow and catalysts have no data source yet and are listed as unused.
+3. **Ranking.** A stock is kept only when 3 families score 60+ and none is below 20. Each kept stock gets a stop
+   level (the lower triple barrier, 1.5 × daily volatility × √20), its worst overnight gap and the report-card
+   engine's view.
+4. **A check against random picks.** A walk-forward test compares the price-signal picks with thousands of random
+   baskets from the same list, with its limits stated: no point-in-time fundamentals and survivorship bias.
+
+Each run saves `report.md`, `results.json` and charts in `data/screener/runs/<time>/`. Data comes from NSE's public
+archive files (index list, price bands, daily bhavcopy with delivery %) and Yahoo Finance. It is research, not
+advice.
+
 ## 🎯 How accurate is it? (and what it does not claim)
 
 The engine was tested on 50 NSE stocks over Dec 2016 – Nov 2026 (21,803 checks).
@@ -117,6 +145,8 @@ Ollama, Gemini and GitHub Copilot support has been removed.
 
 - `app/quant/` — calculations only: market data, features, scoring, outlook, results days, backtest, calibration,
   plain-language templates, headline filter, portfolio facts
+- `app/quant/screen/` — the small-cap screener: NSE archive files, filters, signal families, ranking, the
+  random-basket check, Markdown/chart report
 - `app/quant/pipeline/` — the prediction pipeline (ensemble, adaptive weights, evaluators, coordinator)
 - `app/ai/` — everything that calls Claude: CLI client, grounding check, report explainer, news briefing,
   portfolio commentary, chat
@@ -125,6 +155,7 @@ Ollama, Gemini and GitHub Copilot support has been removed.
 - `app/templates/base.html` + `app/static/css/theme.css` — the shared page shell (top bar, footer) and the one
   colour/type palette every page uses; restyle the app there, not per page
 - `scripts/calibrate_engine.py` — reproduces the accuracy study
+- `scripts/smallcap_screen.py` — runs the small-cap screen from the command line
 - `tests/` — test suites
 
 ---
@@ -137,6 +168,11 @@ Ollama, Gemini and GitHub Copilot support has been removed.
 - `GET /api/analyze/<symbol>/news` — recent headlines sorted and explained by Claude (plain list without the CLI)
 - `GET /api/analyze/compare?symbols=TCS,INFY,WIPRO` — 2–5 stocks side by side
 - `GET /api/analyze/glossary` · `GET /api/analyze/method` · `GET /api/analyze/llm-status`
+
+### Small-cap screener
+- `GET /api/screener/latest` — the latest saved run
+- `GET /api/screener/status` · `POST /api/screener/run` (admins; runs in the background, one at a time)
+- `GET /screener/charts/<run>/<chart>.png`
 
 ### Predictions
 - `GET /api/predictions` - List predictions

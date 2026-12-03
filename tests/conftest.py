@@ -10,6 +10,7 @@ from app.api.auth_routes import auth_bp
 from app.api.dashboard_routes import dashboard_bp
 from app.api.portfolio_routes import portfolio_bp
 from app.api.premium_dashboard_routes import premium_dashboard_bp
+from app.api.screener_routes import screener_bp
 from app.api.settings_routes import settings_bp
 from app.api.system_routes import system_bp
 
@@ -374,6 +375,7 @@ def app(monkeypatch, tmp_path):
     flask_app.register_blueprint(settings_bp)
     flask_app.register_blueprint(system_bp)
     flask_app.register_blueprint(analysis_bp)
+    flask_app.register_blueprint(screener_bp)
 
     @flask_app.route("/health")
     def health():
