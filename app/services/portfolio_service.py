@@ -5,6 +5,7 @@ P&L calculations, asset allocation, XLSX import, and AI analysis.
 import io
 import json
 import logging
+import re
 import uuid
 from datetime import datetime
 from typing import Dict, Any, List, Optional
@@ -12,6 +13,10 @@ from typing import Dict, Any, List, Optional
 from app.db.session_manager import get_session_manager
 
 logger = logging.getLogger(__name__)
+
+HEADER_SCAN_ROWS = 40          # broker statements put account details above the column headings
+HOLDINGS_SOURCE = 'holdings_statement'
+AS_ON = re.compile(r'as on\s+(\d{1,2}[-/ ](?:\d{1,2}|[A-Za-z]{3,9})[-/ ]\d{4})', re.I)
 
 
 class PortfolioService:
@@ -284,8 +289,11 @@ class PortfolioService:
                 PortfolioService._fail_import(batch_id, 'File has no data rows')
                 return {'success': False, 'error': 'File has no data rows', 'batch_id': batch_id}
 
-            header = [str(c).strip().lower() if c else '' for c in rows[0]]
-            broker_format = PortfolioService._detect_broker_format(header)
+            header_idx, header, broker_format = PortfolioService._find_header(rows)
+            if broker_format == 'holdings_statement':
+                result = PortfolioService._import_holdings(user_id, rows, header_idx, header, batch_id)
+                wb.close()
+                return result
 
             mapping = PortfolioService._get_column_mapping(header, broker_format)
             if not mapping:
@@ -300,7 +308,8 @@ class PortfolioService:
             skipped = 0
             errors = []
 
-            for row_idx, row in enumerate(rows[1:], start=2):
+            data_rows = rows[header_idx + 1:]
+            for row_idx, row in enumerate(data_rows, start=header_idx + 2):
                 try:
                     parsed = PortfolioService._parse_row(row, mapping, broker_format)
                     if parsed is None:
@@ -332,7 +341,7 @@ class PortfolioService:
                        skipped_rows = ?, error_rows = ?, errors = ?,
                        status = 'completed', completed_at = datetime('now')
                    WHERE batch_id = ?''',
-                (broker_format, len(rows) - 1, imported, skipped, len(errors),
+                (broker_format, len(data_rows), imported, skipped, len(errors),
                  json.dumps(errors) if errors else None, batch_id),
             )
 
@@ -340,7 +349,7 @@ class PortfolioService:
                 'success': True,
                 'batch_id': batch_id,
                 'broker_format': broker_format,
-                'total_rows': len(rows) - 1,
+                'total_rows': len(data_rows),
                 'imported': imported,
                 'skipped': skipped,
                 'errors': errors,
@@ -510,9 +519,165 @@ class PortfolioService:
             )
 
     @staticmethod
+    def _find_header(rows: List[tuple]) -> tuple:
+        """(row index, lower-cased header, format) of the first recognised heading row in the first rows."""
+        for idx, row in enumerate(rows[:HEADER_SCAN_ROWS]):
+            header = [str(c).strip().lower() if c is not None else '' for c in row]
+            fmt = PortfolioService._detect_broker_format(header)
+            if fmt != 'unknown':
+                return idx, header, fmt
+        header = [str(c).strip().lower() if c is not None else '' for c in rows[0]] if rows else []
+        return 0, header, 'unknown'
+
+    @staticmethod
+    def _statement_date(rows: List[tuple]) -> str:
+        """The 'as on DD-MM-YYYY' date written above a holdings statement, else today."""
+        for row in rows:
+            for cell in row:
+                m = AS_ON.search(str(cell)) if cell is not None else None
+                if m:
+                    parsed = PortfolioService._parse_date(m.group(1).replace('/', '-'))
+                    if re.match(r'^\d{4}-\d{2}-\d{2}$', parsed):
+                        return parsed
+        return datetime.now().strftime('%Y-%m-%d')
+
+    @staticmethod
+    def _resolve_isins(isins: List[str]) -> Dict[str, str]:
+        """ISIN -> stored symbol: the bare NSE symbol, or SYMBOL.BO for stocks listed only on BSE."""
+        from app.quant.screen.nse import NSEArchives
+        try:
+            nse = NSEArchives().isin_symbols()
+        except Exception as exc:
+            logger.warning('NSE ISIN list unavailable: %s', exc)
+            nse = {}
+        out: Dict[str, str] = {}
+        for isin in isins:
+            if isin in nse:
+                out[isin] = nse[isin]
+                continue
+            try:
+                import yfinance as yf
+                quotes = yf.Search(isin, max_results=5).quotes or []
+            except Exception as exc:
+                logger.info('Yahoo ISIN search failed for %s: %s', isin, exc)
+                continue
+            symbols = [str(q.get('symbol') or '').upper() for q in quotes]
+            nse_hit = next((x for x in symbols if x.endswith('.NS')), None)
+            bse_hit = next((x for x in symbols if x.endswith('.BO')), None)
+            if nse_hit:
+                out[isin] = nse_hit[:-3]
+            elif bse_hit:
+                out[isin] = bse_hit
+        return out
+
+    @staticmethod
+    def _import_holdings(user_id: int, rows: List[tuple], header_idx: int, header: List[str],
+                         batch_id: str) -> Dict[str, Any]:
+        """
+        Import a holdings statement (what you own on a date, not a list of trades).
+
+        Each holding becomes one BUY at the average buy price, dated the statement date. A new statement replaces
+        the holdings from the previous one, so importing it twice does not double anything; holdings added by
+        hand or from trade files are left alone.
+        """
+        def col(names):
+            return next((header.index(n) for n in names if n in header), None)
+
+        c_name = col(['stock name', 'company name', 'scrip name', 'security name', 'name', 'instrument'])
+        c_isin = col(['isin', 'isin code', 'isin no'])
+        c_sym = col(['symbol', 'tradingsymbol', 'trading symbol'])
+        c_qty = col(['quantity', 'qty', 'quantity available', 'total quantity', 'shares'])
+        c_avg = col(['average buy price', 'average price', 'avg. price', 'avg price', 'avg. cost', 'average cost'])
+
+        def cell(row, i):
+            return row[i] if i is not None and i < len(row) else None
+
+        as_of = PortfolioService._statement_date(rows[:header_idx])
+        items, skipped, errors = [], 0, []
+        for row_no, row in enumerate(rows[header_idx + 1:], start=header_idx + 2):
+            name = str(cell(row, c_name) or '').strip()
+            isin = str(cell(row, c_isin) or '').strip().upper()
+            try:
+                qty = abs(float(cell(row, c_qty)))
+                avg = abs(float(cell(row, c_avg)))
+            except (TypeError, ValueError):
+                skipped += 1          # blank lines, totals and notes under the table
+                continue
+            if qty == 0 or not (isin or cell(row, c_sym)):
+                skipped += 1
+                continue
+            items.append({'row': row_no, 'name': name, 'isin': isin,
+                          'symbol': str(cell(row, c_sym) or '').strip().upper(), 'qty': qty, 'avg': avg})
+
+        need = sorted({i['isin'] for i in items if not i['symbol'] and i['isin']})
+        found = PortfolioService._resolve_isins(need) if need else {}
+        ready = []
+        for i in items:
+            i['symbol'] = i['symbol'] or found.get(i['isin'], '')
+            if i['symbol']:
+                ready.append(i)
+            else:
+                errors.append({'row': i['row'], 'error': f"{i['name'] or i['isin']} ({i['isin']}): no NSE or BSE "
+                                                         'symbol found for this ISIN; add it by hand'})
+
+        db = get_session_manager()
+        if not ready:
+            message = 'No holdings in this statement could be matched to a stock symbol.'
+            PortfolioService._fail_import(batch_id, message)
+            return {'success': False, 'error': message, 'batch_id': batch_id, 'errors': errors}
+
+        previous = db.fetch_all(
+            'SELECT DISTINCT stock_symbol FROM portfolio_transactions WHERE user_id = ? AND source = ?',
+            (user_id, HOLDINGS_SOURCE),
+        )
+        db.delete('DELETE FROM portfolio_transactions WHERE user_id = ? AND source = ?', (user_id, HOLDINGS_SOURCE))
+
+        imported = 0
+        for i in ready:
+            try:
+                PortfolioService.add_transaction(
+                    user_id=user_id, stock_symbol=i['symbol'], transaction_type='BUY', quantity=i['qty'],
+                    price=i['avg'], transaction_date=as_of, company_name=i['name'],
+                    notes=f"Holdings statement as on {as_of}" + (f", ISIN {i['isin']}" if i['isin'] else ''),
+                    source=HOLDINGS_SOURCE, import_batch_id=batch_id,
+                )
+                imported += 1
+            except Exception as exc:
+                logger.warning('Holding row %s failed: %s', i['row'], exc)
+                errors.append({'row': i['row'], 'error': f"{i['name'] or i['symbol']}: could not be saved"})
+
+        now = {i['symbol'] for i in ready}
+        for p in previous:          # holdings that were in the last statement but not in this one
+            sym = p['stock_symbol']
+            if sym not in now:
+                held = db.fetch_one('SELECT company_name FROM portfolio_holdings WHERE user_id = ? AND stock_symbol = ?',
+                                    (user_id, sym))
+                PortfolioService._recalculate_holding(user_id, sym, (held or {}).get('company_name') or '')
+
+        db.update(
+            '''UPDATE portfolio_imports
+               SET broker_format = ?, total_rows = ?, imported_rows = ?,
+                   skipped_rows = ?, error_rows = ?, errors = ?,
+                   status = 'completed', completed_at = datetime('now')
+               WHERE batch_id = ?''',
+            ('holdings_statement', len(items) + skipped, imported, skipped, len(errors),
+             json.dumps(errors) if errors else None, batch_id),
+        )
+        return {
+            'success': True, 'batch_id': batch_id, 'broker_format': 'holdings_statement', 'kind': 'holdings',
+            'as_of': as_of, 'total_rows': len(items), 'imported': imported, 'skipped': skipped, 'errors': errors,
+        }
+
+    @staticmethod
     def _detect_broker_format(header: List[str]) -> str:
         """Detect broker format from header columns."""
         header_set = set(header)
+
+        # Holdings statement (Groww, Zerodha Console, most brokers): what you own on a date, keyed by ISIN
+        if header_set & {'isin', 'isin code', 'isin no'} and header_set & {
+                'quantity', 'qty', 'quantity available', 'total quantity', 'shares'} and header_set & {
+                'average buy price', 'average price', 'avg. price', 'avg price', 'avg. cost', 'average cost'}:
+            return 'holdings_statement'
 
         # Zerodha / Kite
         if 'instrument' in header_set or 'tradingsymbol' in header_set:

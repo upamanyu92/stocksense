@@ -2480,11 +2480,13 @@
           if (data.success) {
             statusDiv.style.background = 'rgba(0,255,135,0.1)';
             statusDiv.style.color = '#00ff87';
+            var isHoldings = data.kind === 'holdings';
+            var problems = (data.errors || []).map(function (e) { return '<li>' + escapeHtml(e.error) + '</li>'; }).join('');
             statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> Import successful! ' +
-              data.imported + ' transactions imported' +
-              (data.skipped ? ', ' + data.skipped + ' skipped' : '') +
-              (data.errors && data.errors.length ? ', ' + data.errors.length + ' errors' : '') +
-              ' (Format: ' + escapeHtml(data.broker_format || 'unknown') + ')';
+              escapeHtml(data.imported) + (isHoldings ? ' holdings imported from the statement as on ' + escapeHtml(data.as_of) : ' transactions imported') +
+              (!isHoldings && data.skipped ? ', ' + escapeHtml(data.skipped) + ' skipped' : '') +
+              (isHoldings ? '. Importing a newer statement replaces these.' : ' (Format: ' + escapeHtml(data.broker_format || 'unknown') + ')') +
+              (problems ? '<br>Not imported:<ul style="margin:4px 0 0 18px">' + problems + '</ul>' : '');
             // Refresh portfolio
             loadPortfolio();
             loadPortfolioSummary();

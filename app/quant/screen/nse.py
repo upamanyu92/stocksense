@@ -6,6 +6,8 @@ NSE's public archive files, downloaded politely and cached on disk.
   trade-for-trade series (BE, BZ), is a surveillance signal.
 * Full bhavcopy with delivery (``sec_bhavdata_full_DDMMYYYY.csv``): one file per trading day with prices,
   traded value and delivery %.
+* Listed equities and ETFs (``EQUITY_L.csv``, ``eq_etfseclist.csv``): ISIN to NSE symbol, used to read broker
+  holdings statements that list ISINs instead of symbols.
 
 These are static files NSE publishes for download, fetched one at a time with a pause between them. Daily
 files never change once published, so they are cached forever; the lists are refreshed once a day.
@@ -110,6 +112,24 @@ class NSEArchives:
                 'series': str(r.get('Series') or '').strip(),
                 'band': float(band) if band.replace('.', '', 1).isdigit() else None,
             }
+        return out
+
+    def isin_symbols(self) -> Dict[str, str]:
+        """ISIN -> NSE symbol for every listed equity and ETF."""
+        out: Dict[str, str] = {}
+        for name, isin_col, sym_col in (('EQUITY_L.csv', 'ISIN NUMBER', 'SYMBOL'),
+                                        ('eq_etfseclist.csv', 'ISINNumber', 'Symbol')):
+            body = self._cached_file(name, f'{ARCHIVE}/content/equities/{name}', max_age_days=1)
+            if not body:
+                continue
+            df = pd.read_csv(io.BytesIO(body), dtype=str, encoding_errors='replace')
+            df.columns = [c.strip() for c in df.columns]
+            if isin_col not in df or sym_col not in df:
+                logger.warning('%s has no %s/%s columns', name, isin_col, sym_col)
+                continue
+            for isin, sym in zip(df[isin_col], df[sym_col]):
+                if isinstance(isin, str) and isinstance(sym, str) and isin.strip() and sym.strip():
+                    out[isin.strip().upper()] = sym.strip().upper()
         return out
 
     def bhavcopy(self, day: date) -> Optional[pd.DataFrame]:
