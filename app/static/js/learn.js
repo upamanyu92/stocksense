@@ -256,17 +256,28 @@
       '<p class="muted small">This score is a health check of the stock today — not a prediction of its price.</p></div></div>' +
       '<div class="card explain" id="aiExplain">' + explanationHtml(r.explanation) +
       '<p class="muted small ai-note loading-dots" style="margin-top:10px">Asking Claude for a friendlier explanation</p></div>' +
-      flags +
-      '<h2 style="margin-top:22px">The six checks</h2><div class="grid">' + r.pillars.map(pillarHtml).join('') + '</div>' +
-      risk + outlookHtml(r) + resultsHtml(r.results_calendar) + trackHtml(r.track_record) +
-      '<div class="card" id="newsBox"><h2>In the news</h2><p class="muted small loading-dots">Reading recent headlines</p></div>' +
+      '<div class="card rc-tabs">' +
+      '<div class="seg" id="rcTabs" aria-label="Report sections">' +
+      '<button type="button" data-tab="rcChecks" aria-selected="true"><i class="fas fa-list-check" aria-hidden="true"></i>Six checks' +
+      (r.red_flags.length ? ' <span class="chip bad">' + r.red_flags.length + '</span>' : '') + '</button>' +
+      '<button type="button" data-tab="rcRange"><i class="fas fa-arrows-up-down" aria-hidden="true"></i>Risk &amp; range</button>' +
+      '<button type="button" data-tab="rcTrack"><i class="fas fa-bullseye" aria-hidden="true"></i>Track record</button>' +
+      '<button type="button" data-tab="rcNews"><i class="fas fa-newspaper" aria-hidden="true"></i>News &amp; results</button>' +
+      '</div>' +
+      '<div id="rcChecks" role="tabpanel">' + flags + '<div class="pillars">' + r.pillars.map(pillarHtml).join('') + '</div></div>' +
+      '<div id="rcRange" role="tabpanel" hidden>' + risk + outlookHtml(r) + '</div>' +
+      '<div id="rcTrack" role="tabpanel" hidden>' + trackHtml(r.track_record) +
       '<div class="card"><details><summary><strong>How do we know any of this works?</strong></summary><ul class="list">' +
-      r.how_we_know.plain.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></details></div>' +
+      r.how_we_know.plain.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></details></div></div>' +
+      '<div id="rcNews" role="tabpanel" hidden>' + resultsHtml(r.results_calendar) +
+      '<div class="card" id="newsBox"><h2>In the news</h2><p class="muted small loading-dots">Reading recent headlines</p></div></div>' +
+      '</div>' +
       '<p class="disclaimer">' + esc(r.disclaimer) + '</p>';
 
     var box = $('report');
     box.innerHTML = html;
     box.hidden = false;
+    if (window.SS) window.SS.tabs($('rcTabs'));
   }
 
   /* ---------------- Compare ---------------- */

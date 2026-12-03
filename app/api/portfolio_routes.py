@@ -182,6 +182,32 @@ def get_summary():
         return jsonify({'error': 'Failed to fetch summary'}), 500
 
 
+@portfolio_bp.route('/refresh-prices', methods=['POST'])
+@login_required
+def refresh_prices():
+    """Price every holding at its latest close; returns the holdings with price, day change and a price line."""
+    try:
+        return jsonify({'success': True, **PortfolioService.refresh_prices(current_user.id)})
+    except Exception as e:
+        logger.error(f"Error refreshing prices: {e}", exc_info=True)
+        return jsonify({'error': 'Failed to refresh prices'}), 500
+
+
+@portfolio_bp.route('/facts', methods=['GET'])
+@login_required
+def get_facts():
+    """Calculated risk facts (concentration, effective holdings, largest weight, deep losses, flags). No AI."""
+    from app.quant import portfolio as portfolio_facts
+    try:
+        uid = current_user.id
+        return jsonify({'success': True, 'facts': portfolio_facts.facts(
+            PortfolioService.get_holdings(uid), PortfolioService.get_portfolio_summary(uid),
+            PortfolioService.get_asset_allocation(uid))})
+    except Exception as e:
+        logger.error(f"Error computing portfolio facts: {e}", exc_info=True)
+        return jsonify({'error': 'Failed to compute portfolio facts'}), 500
+
+
 @portfolio_bp.route('/allocation', methods=['GET'])
 @login_required
 def get_allocation():

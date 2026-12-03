@@ -1,47 +1,20 @@
-{% extends 'base.html' %}
+{% extends 'auth_base.html' %}
 {% block title %}Log in — StockSense{% endblock %}
-
-{% block shell %}
-<main id="main" class="auth-shell">
-    <div class="auth-card">
-        <div class="auth-brand">
-            <span class="brand-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></span>
-            StockSense
-        </div>
-        <h1 class="auth-title">Welcome back</h1>
-        <p class="auth-lead">Log in to see report cards, your watchlist and the dashboard.</p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-            <div class="notice notice-{{ category }}" role="alert">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
-
-        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" id="loginForm">
-            <label class="field">
-                <span class="field-label">Username</span>
-                <input type="text" class="input" id="username" name="username"
-                       placeholder="Enter your username" autocomplete="username" required autofocus>
-            </label>
-            <label class="field">
-                <span class="field-label">Password</span>
-                <input type="password" class="input" id="password" name="password"
-                       placeholder="Enter your password" autocomplete="current-password" required>
-            </label>
-            <button type="submit" class="btn-accent" id="loginButton">Log in</button>
-        </form>
-
-        <p class="auth-alt">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-    </div>
-</main>
+{% block auth_title %}Welcome back{% endblock %}
+{% block auth_lead %}Log in to your watchlist, portfolio and report cards.{% endblock %}
+{% block auth_form %}
+<form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" id="loginForm" data-busy="Logging in…">
+    <label class="field">
+        <span class="field-label">Username</span>
+        <input type="text" class="input" id="username" name="username"
+               placeholder="Your username" autocomplete="username" required autofocus>
+    </label>
+    <label class="field">
+        <span class="field-label">Password</span>
+        <input type="password" class="input" id="password" name="password"
+               placeholder="Your password" autocomplete="current-password" required>
+    </label>
+    <button type="submit" class="btn-accent" id="loginButton">Log in</button>
+</form>
 {% endblock %}
-
-{% block scripts %}
-<script>
-    document.getElementById('loginForm').addEventListener('submit', function () {
-        var btn = document.getElementById('loginButton');
-        btn.disabled = true;
-        btn.textContent = 'Logging in…';
-    });
-</script>
-{% endblock %}
+{% block auth_alt %}New here? <a href="{{ url_for('auth.register') }}">Create an account</a>{% endblock %}

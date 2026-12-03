@@ -66,7 +66,7 @@ def logout():
 def register():
     """Registration page (optional)"""
     if current_user.is_authenticated:
-        return redirect(url_for('user_dashboard'))
+        return redirect(url_for('premium_dashboard.premium_dashboard'))
     
     if request.method == 'POST':
         username = request.form.get('username')

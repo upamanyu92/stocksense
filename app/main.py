@@ -11,7 +11,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.api.agentic_routes import agentic_api
 from app.api.analysis_routes import analysis_bp
-from app.api.alpha_vantage_routes import alpha_vantage_bp
 from app.api.auth_routes import auth_bp
 from app.api.chat_routes import chat_bp
 from app.api.dashboard_routes import dashboard_bp
@@ -157,7 +156,6 @@ login_manager.login_message = 'Please log in to access this page.'
 
 # Register blueprints
 app.register_blueprint(auth_bp)
-app.register_blueprint(alpha_vantage_bp)
 app.register_blueprint(watchlist_bp)
 app.register_blueprint(prediction_bp)
 app.register_blueprint(stock_bp)
@@ -190,6 +188,11 @@ def set_security_headers(response):
 def health_check():
     """Health check endpoint for Docker and monitoring"""
     return jsonify({"status": "healthy", "service": "stocksense"}), 200
+
+@app.route('/favicon.ico')
+def favicon():
+    """Browsers ask for /favicon.ico before reading the page's icon link."""
+    return app.send_static_file('img/brand/favicon-32.png')
 
 @app.route('/')
 def root():

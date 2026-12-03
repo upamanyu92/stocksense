@@ -206,6 +206,41 @@ class PortfolioService:
         }
 
     @staticmethod
+    def refresh_prices(user_id: int, provider=None) -> Dict[str, Any]:
+        """
+        Price every holding at its latest close and store value and P&L, so the summary, allocation, risk meter
+        and AI review all use today's prices. Holdings with no price data keep their last stored value and are
+        returned with ``price_available: False``.
+        """
+        from app.quant.market_data import get_provider
+        from app.quant.quotes import snapshots
+
+        db = get_session_manager()
+        holdings = PortfolioService.get_holdings(user_id)
+        quotes = snapshots(provider or get_provider(), [h['stock_symbol'] for h in holdings])
+        out = []
+        for h in holdings:
+            q = quotes.get(str(h['stock_symbol']).strip().upper()) or {}
+            qty = float(h['quantity'] or 0)
+            invested = float(h['invested_value'] or 0)
+            item = dict(h)
+            item.update({'price': q.get('price'), 'day_change_pct': q.get('change_pct'), 'as_of': q.get('as_of'),
+                         'spark': q.get('spark', []), 'price_available': bool(q.get('available'))})
+            if q.get('available'):
+                value = qty * q['price']
+                pnl = value - invested
+                pnl_pct = (pnl / invested * 100) if invested else 0.0
+                db.update(
+                    '''UPDATE portfolio_holdings
+                       SET current_value = ?, pnl = ?, pnl_percent = ?, updated_at = datetime('now')
+                       WHERE id = ? AND user_id = ?''',
+                    (round(value, 2), round(pnl, 2), round(pnl_pct, 2), h['id'], user_id),
+                )
+                item.update({'current_value': round(value, 2), 'pnl': round(pnl, 2), 'pnl_percent': round(pnl_pct, 2)})
+            out.append(item)
+        return {'holdings': out, 'summary': PortfolioService.get_portfolio_summary(user_id)}
+
+    @staticmethod
     def get_asset_allocation(user_id: int) -> List[Dict[str, Any]]:
         """Calculate asset allocation by stock."""
         db = get_session_manager()

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{#
+  Sign-in and register: the brand graphic and what StockSense does on one side, the form on the other.
+  No app chrome. Pages fill auth_title, auth_lead, auth_form and auth_alt.
+#}
+{% block shell %}
+<main id="main" class="auth">
+    <section class="auth-hero" aria-label="About StockSense">
+        <img class="auth-art" src="{{ url_for('static', filename='img/brand/stocksense-landscape.webp') }}"
+             width="1600" height="900" alt="StockSense India — market-aware intelligence" fetchpriority="high">
+        <p class="auth-tagline">Understand Indian stocks in plain words. <b>Numbers are calculated, never guessed</b>; the AI only explains them.</p>
+        <div class="auth-features">
+            <div class="auth-feature"><i class="fas fa-graduation-cap" aria-hidden="true"></i><h3>Report cards</h3><p>Any NSE or BSE stock, graded on trend, risk and value, with every term explained.</p></div>
+            <div class="auth-feature"><i class="fas fa-wallet" aria-hidden="true"></i><h3>Your portfolio</h3><p>Import a Groww or Zerodha statement and see concentration, risk and daily moves.</p></div>
+            <div class="auth-feature"><i class="fas fa-filter" aria-hidden="true"></i><h3>Small-cap screener</h3><p>NIFTY Smallcap 250 filtered for liquidity, governance and momentum, every rule shown.</p></div>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch light or dark theme" title="Switch theme">
+            <i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+        <div class="auth-card">
+            <div class="brand">
+                <img src="{{ brand_img }}" alt="" width="40" height="40">
+                <span><span class="brand-name">Stock<b>Sense</b></span><span class="brand-sub">India · markets</span></span>
+            </div>
+            <h1 class="auth-title">{% block auth_title %}{% endblock %}</h1>
+            <p class="auth-lead">{% block auth_lead %}{% endblock %}</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                <div class="notice notice-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            {% block auth_form %}{% endblock %}
+            <p class="auth-alt">{% block auth_alt %}{% endblock %}</p>
+        </div>
+        <p class="auth-disclaimer">For learning only. Not investment advice; StockSense is not a SEBI-registered adviser.</p>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.querySelectorAll('form[data-busy]').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            var btn = form.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.textContent = form.getAttribute('data-busy');
+        });
+    });
+</script>
+{% endblock %}

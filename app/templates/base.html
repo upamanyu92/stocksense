@@ -1,76 +1,163 @@
 <!DOCTYPE html>
 {#
-  Shared page shell. Every page extends this so they share one theme
-  (static/css/theme.css), one top bar and one footer.
+  Shared page shell: one theme (static/css/theme.css), a side rail, a top bar with search, market ticker,
+  theme switch and account menu, a bottom tab bar on phones, the AI assistant drawer and the search palette.
 
-  Blocks: title, vendor_css (e.g. Bootstrap, loaded before the theme), head,
-  body_class, shell (replace to drop the top bar, as sign-in does),
-  page_class, content, scripts.
+  Blocks: title, head, body_class, shell (replace to drop the app chrome, as sign-in does), page_class,
+  content, scripts.
 #}
-<html lang="en" data-bs-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0a0a0f">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script>
+        (function () {
+            var t;
+            try { t = localStorage.getItem('ss-theme'); } catch (e) {}
+            if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <meta name="theme-color" content="#070b16" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
     <title>{% block title %}StockSense{% endblock %}</title>
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ url_for('static', filename='img/brand/favicon-32.png') }}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/brand/apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    {% block vendor_css %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body class="app {% block body_class %}{% endblock %}">
+{% set brand_img = url_for('static', filename='img/brand/emblem.webp') %}
 {% block shell %}
     <a class="skip-link" href="#main">Skip to content</a>
     {% set nav_items = [
-        ('premium_dashboard.premium_dashboard', 'Dashboard', 'fa-gauge-high'),
+        ('premium_dashboard.premium_dashboard', 'Home', 'fa-house'),
+        ('premium_dashboard.portfolio_page', 'Portfolio', 'fa-wallet'),
         ('analysis.learn_page', 'Learn', 'fa-graduation-cap'),
         ('screener.screener_page', 'Screener', 'fa-filter'),
-        ('dashboard.stocks_list', 'All stocks', 'fa-list'),
-        ('dashboard.user_dashboard', 'Operations', 'fa-gears'),
+        ('dashboard.stocks_list', 'Markets', 'fa-chart-column'),
     ] %}
-    <header class="appbar">
-        <div class="appbar-inner">
-            <a class="appbar-brand" href="{{ url_for('premium_dashboard.premium_dashboard') }}">
-                <span class="brand-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></span>
-                StockSense
+    <div class="shell">
+        <aside class="rail" aria-label="Main">
+            <a class="brand" href="{{ url_for('premium_dashboard.premium_dashboard') }}">
+                <img src="{{ brand_img }}" alt="" width="36" height="36">
+                <span><span class="brand-name">Stock<b>Sense</b></span><span class="brand-sub">India · markets</span></span>
             </a>
-            <nav class="appbar-nav" aria-label="Main">
+            <nav>
                 {% for endpoint, label, icon in nav_items %}
-                <a href="{{ url_for(endpoint) }}"
-                   class="appbar-link{% if request.endpoint == endpoint %} active{% endif %}"
+                <a href="{{ url_for(endpoint) }}" class="rail-link{% if request.endpoint == endpoint %} active{% endif %}"
                    {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
                     <i class="fas {{ icon }}" aria-hidden="true"></i>{{ label }}
                 </a>
                 {% endfor %}
-            </nav>
-            {% if current_user.is_authenticated %}
-            <div class="appbar-user">
-                <a href="{{ url_for('dashboard.notifications_page') }}"
-                   class="appbar-icon-btn{% if request.endpoint == 'dashboard.notifications_page' %} active{% endif %}"
-                   {% if request.endpoint == 'dashboard.notifications_page' %}aria-current="page"{% endif %}
-                   aria-label="Notifications" title="Notifications"><i class="fas fa-bell"></i></a>
-                <span class="avatar" aria-hidden="true">{{ (current_user.username or 'U')[0] | upper }}</span>
-                <span class="appbar-username">{{ current_user.username }}</span>
-                <a href="{{ url_for('auth.logout') }}" class="appbar-icon-btn" aria-label="Log out" title="Log out">
-                    <i class="fas fa-arrow-right-from-bracket"></i>
+                {% if is_admin %}
+                <p class="rail-label">Admin</p>
+                <a href="{{ url_for('dashboard.admin_page') }}" class="rail-link{% if request.endpoint == 'dashboard.admin_page' %} active{% endif %}"
+                   {% if request.endpoint == 'dashboard.admin_page' %}aria-current="page"{% endif %}>
+                    <i class="fas fa-sliders" aria-hidden="true"></i>System
                 </a>
+                {% endif %}
+            </nav>
+            <div class="rail-foot">
+                <button type="button" class="rail-link" data-open-assistant style="border:0;background:none;font:inherit;cursor:pointer;width:100%;">
+                    <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>Ask AI
+                </button>
+                <p class="rail-note">Educational tool, not investment advice. Not a SEBI-registered adviser.</p>
             </div>
-            {% endif %}
+        </aside>
+
+        <div class="main-col">
+            <header class="topbar">
+                <a class="brand" href="{{ url_for('premium_dashboard.premium_dashboard') }}" aria-label="StockSense home">
+                    <img src="{{ brand_img }}" alt="" width="32" height="32">
+                </a>
+                <button type="button" class="search-trigger" data-open-palette aria-label="Search stocks or go to a page">
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <span>Search stocks or jump to…</span>
+                    <span class="kbd" aria-hidden="true" data-kbd>⌘K</span>
+                </button>
+                <div class="ticker" id="ticker" aria-label="Market indices" aria-live="off"></div>
+                <div class="top-actions">
+                    <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch light or dark theme" title="Switch theme">
+                        <i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-sun" aria-hidden="true"></i>
+                    </button>
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('dashboard.notifications_page') }}" id="bell"
+                       class="icon-btn{% if request.endpoint == 'dashboard.notifications_page' %} active{% endif %}"
+                       {% if request.endpoint == 'dashboard.notifications_page' %}aria-current="page"{% endif %}
+                       aria-label="Notifications" title="Notifications"><i class="fas fa-bell" aria-hidden="true"></i></a>
+                    <details class="user-menu">
+                        <summary aria-label="Account menu"><span class="avatar" aria-hidden="true">{{ (current_user.username or 'U')[0] | upper }}</span></summary>
+                        <div class="menu">
+                            <div class="menu-head"><strong>{{ current_user.username }}</strong><div class="faint small">{{ 'Admin' if is_admin else 'Member' }}</div></div>
+                            <a href="{{ url_for('premium_dashboard.portfolio_page') }}"><i class="fas fa-wallet" aria-hidden="true"></i>My portfolio</a>
+                            <a href="{{ url_for('dashboard.notifications_page') }}"><i class="fas fa-bell" aria-hidden="true"></i>Notifications</a>
+                            <button type="button" data-theme-toggle><i class="fas fa-circle-half-stroke" aria-hidden="true"></i>Switch theme</button>
+                            <a href="{{ url_for('auth.logout') }}"><i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i>Log out</a>
+                        </div>
+                    </details>
+                    {% endif %}
+                </div>
+            </header>
+
+            <main id="main" class="page {% block page_class %}{% endblock %}">
+                {% block content %}{% endblock %}
+            </main>
+            <footer class="app-footer">
+                <p>StockSense is an educational tool, not investment advice, and is not a SEBI-registered adviser. Prices are daily closes from Yahoo Finance and may be delayed.</p>
+            </footer>
         </div>
-    </header>
+    </div>
 
-    <main id="main" class="page {% block page_class %}{% endblock %}">
-        {% block content %}{% endblock %}
-    </main>
+    <nav class="tabbar" aria-label="Main">
+        {% for endpoint, label, icon in nav_items %}
+        <a href="{{ url_for(endpoint) }}" class="{% if request.endpoint == endpoint %}active{% endif %}"
+           {% if request.endpoint == endpoint %}aria-current="page"{% endif %}><i class="fas {{ icon }}" aria-hidden="true"></i>{{ label }}</a>
+        {% endfor %}
+    </nav>
 
-    <footer class="app-footer">
-        <p>StockSense is an educational tool, not investment advice, and is not a SEBI-registered adviser.</p>
-    </footer>
+    <button type="button" class="fab" data-open-assistant aria-label="Ask the AI assistant" title="Ask AI"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i></button>
+
+    <aside class="drawer" id="assistant" aria-label="AI assistant" aria-hidden="true">
+        <div class="drawer-head">
+            <span class="avatar" aria-hidden="true"><i class="fas fa-wand-magic-sparkles"></i></span>
+            <h2>Ask StockSense</h2>
+            <button type="button" class="btn-icon" data-close-assistant aria-label="Close assistant"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="drawer-body" id="assistantLog" aria-live="polite">
+            <div class="bubble bot">Ask about a stock ("Is HDFCBANK risky?"), your portfolio, or a market term. Answers use StockSense's calculated numbers; I don't give buy or sell advice.</div>
+            <div class="row" id="assistantSuggestions">
+                <button type="button" class="chip" data-ask="Give me a report card for TCS">Report card for TCS</button>
+                <button type="button" class="chip" data-ask="How risky is my portfolio?">How risky is my portfolio?</button>
+                <button type="button" class="chip" data-ask="What does P/E ratio mean?">What is P/E?</button>
+            </div>
+        </div>
+        <form class="drawer-foot row" id="assistantForm" autocomplete="off">
+            <label for="assistantInput" class="sr-only">Message</label>
+            <input id="assistantInput" class="input grow" maxlength="1000" placeholder="Ask anything about Indian stocks…">
+            <button type="submit" class="btn-accent" aria-label="Send"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+        </form>
+    </aside>
+
+    <dialog class="modal palette" id="palette" aria-label="Search">
+        <div class="modal-body">
+            <div class="palette-input">
+                <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                <input id="paletteInput" type="text" placeholder="Type a company or symbol, or a page name…" autocomplete="off"
+                       role="combobox" aria-expanded="true" aria-controls="paletteList" aria-label="Search">
+                <span class="kbd">Esc</span>
+            </div>
+            <ul class="palette-list" id="paletteList" role="listbox"></ul>
+            <div class="palette-foot"><span><span class="kbd">↑</span> <span class="kbd">↓</span> move</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">T</span> theme</span></div>
+        </div>
+    </dialog>
 {% endblock %}
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
