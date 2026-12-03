@@ -25,6 +25,8 @@
     return '<td class="num"><span class="score" style="background: rgba(59,130,246,' + alpha + ')">' + esc(Math.round(Number(v))) + '</span></td>';
   }
 
+  function tabButton(panelId) { return document.querySelector('#scTabs [data-tab="' + panelId + '"]'); }
+
   function api(url, opts) {
     return fetch(url, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}))
       .then(function (res) {
@@ -41,29 +43,30 @@
       [r.universe_count, 'stocks in the ' + r.index + ' list'],
       [r.survivors_count, 'passed the hard filters'],
       [kept, 'had enough signals agreeing'],
-      [r.top.length, 'shown below']
+      [r.top.length, 'top picks']
     ];
     $('stats').innerHTML = items.map(function (x) {
-      return '<div class="stat"><div class="value">' + esc(x[0]) + '</div><div class="label">' + esc(x[1]) + '</div></div>';
+      return '<div class="stat"><div class="label">' + esc(x[1]) + '</div><div class="value num">' + esc(x[0]) + '</div></div>';
     }).join('');
   }
 
   function renderCheck(bt) {
     var box = $('checkBox');
     if (!bt) {
-      box.innerHTML = '<h2 id="checkTitle">Does it beat random picks?</h2><p class="muted">The random-basket check did not run for this screen.</p>';
+      box.innerHTML = '<h2 class="card-title" id="checkTitle">Does it beat random picks?</h2><p class="faint small">The random-basket check did not run for this screen.</p>';
       return;
     }
     var lo = bt.excess_95ci[0], hi = bt.excess_95ci[1];
     var tone = lo > 0 ? 'good' : (hi < 0 ? 'bad' : 'neutral');
-    box.innerHTML = '<h2 id="checkTitle">Does it beat random picks?</h2>' +
+    box.innerHTML = '<h2 class="card-title" id="checkTitle">Does it beat random picks?</h2>' +
       '<div class="verdict ' + tone + '"><i class="fas ' + (tone === 'good' ? 'fa-circle-check' : tone === 'bad' ? 'fa-circle-xmark' : 'fa-scale-balanced') + '" aria-hidden="true"></i><div>' +
-      '<p><strong>' + esc(bt.verdict) + '</strong></p>' +
-      '<p class="muted">Over ' + esc(bt.period_count) + ' periods of ' + esc(bt.hold_days) + ' trading days, the price-signal picks returned ' +
+      '<p style="margin:0 0 4px"><strong>' + esc(bt.verdict) + '</strong></p>' +
+      '<p class="muted" style="margin:0 0 6px">Over ' + esc(bt.period_count) + ' periods of ' + esc(bt.hold_days) + ' trading days, the price-signal picks returned ' +
       esc(pct(bt.mean_excess_vs_random, 1)) + ' more than random baskets from the same list on average (95% interval ' +
       esc(pct(lo, 1)) + ' to ' + esc(pct(hi, 1)) + '), and beat the typical random basket in ' + esc(bt.periods_beating_random_median) +
       ' of ' + esc(bt.period_count) + ' periods.</p></div></div>' +
-      '<ul class="limits">' + bt.limits.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>';
+      '<details class="disclose"><summary>What this check cannot tell you</summary><ul class="limits">' +
+      bt.limits.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></details>';
   }
 
   function renderTop(r) {
@@ -93,7 +96,7 @@
         why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></td></tr>';
     }).join('');
     $('topTable').innerHTML = '<caption class="sr-only">Top stocks with family scores, stop level and risk</caption>' + head + '<tbody>' + rows + '</tbody>';
-    $('topTitle').textContent = r.top.length ? 'Top ' + r.top.length + ' picks' : 'No picks this time';
+    tabButton('tabTop').lastChild.textContent = r.top.length ? 'Top ' + r.top.length + ' picks' : 'No picks';
     $('topNote').textContent = 'Data as of ' + r.as_of + ' · run ' + r.generated_at.replace('T', ' ');
     $('familyLegend').textContent = 'Each family is scored 0–100 against the ' + r.survivors_count + ' stocks that passed the filters; ' +
       'a family agrees at ' + r.rules.agree_at + '+. The stop is ' + r.rules.stop + '. A stop does not protect against overnight gaps: ' +
@@ -115,19 +118,19 @@
     var unused = r.families.filter(function (f) { return !f.available; }).map(function (f) { return f.name; });
     $('notUsed').textContent = (unused.length ? 'Signal families with no data source yet: ' + unused.join(', ') + '. ' : '') +
       (r.governance_file_used ? 'Your governance file was used.' : 'No governance file, so pledge, promoter-holding, audit and ASM/GSM checks were not run.');
-    $('nearBox').hidden = !r.near_misses.length;
+    tabButton('nearBox').hidden = !r.near_misses.length;
     $('nearTable').innerHTML = '<thead><tr><th>Stock</th><th class="num">Composite</th><th>Why it was left out</th></tr></thead><tbody>' +
       r.near_misses.map(function (n) {
         return '<tr><td><span class="sym">' + esc(n.symbol) + '</span><span class="sub">' + esc(n.industry) + '</span></td><td class="num">' +
           esc(n.composite) + '</td><td>' + esc(n.reasons.join('; ')) + '</td></tr>';
       }).join('') + '</tbody>';
-    $('removedSummary').textContent = 'Removed stocks (' + r.removed.length + ')';
+    $('removedSummary').textContent = 'Removed (' + r.removed.length + ')';
     $('removedTable').innerHTML = '<thead><tr><th>Stock</th><th>Rule</th><th>Detail</th></tr></thead><tbody>' +
       r.removed.map(function (x) {
         return '<tr><td>' + esc(x.symbol) + '</td><td>' + esc(x.rule) + '</td><td>' + esc(x.detail) + '</td></tr>';
       }).join('') + '</tbody>';
     var charts = r.charts || [];
-    $('chartsBox').hidden = !charts.length;
+    tabButton('chartsBox').hidden = !charts.length;
     $('charts').innerHTML = charts.map(function (c) {
       var src = '/screener/charts/' + encodeURIComponent(r.run_id) + '/' + encodeURIComponent(c);
       var title = CHART_TITLES[c] || c;
@@ -172,6 +175,7 @@
     }).catch(function () {});
   }
 
+  if (window.SS) window.SS.tabs($('scTabs'));
   var btn = $('runBtn');
   if (btn) {
     btn.addEventListener('click', function () {

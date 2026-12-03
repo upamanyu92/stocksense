@@ -132,6 +132,18 @@ class NSEArchives:
                     out[isin.strip().upper()] = sym.strip().upper()
         return out
 
+    def equity_names(self) -> Dict[str, str]:
+        """NSE symbol -> company name for every listed equity."""
+        body = self._cached_file('EQUITY_L.csv', f'{ARCHIVE}/content/equities/EQUITY_L.csv', max_age_days=1)
+        if not body:
+            return {}
+        df = pd.read_csv(io.BytesIO(body), dtype=str, encoding_errors='replace')
+        df.columns = [c.strip() for c in df.columns]
+        if 'SYMBOL' not in df or 'NAME OF COMPANY' not in df:
+            return {}
+        return {str(s).strip().upper(): str(n).strip() for s, n in zip(df['SYMBOL'], df['NAME OF COMPANY'])
+                if isinstance(s, str) and isinstance(n, str)}
+
     def bhavcopy(self, day: date) -> Optional[pd.DataFrame]:
         stamp = day.strftime('%d%m%Y')
         name = f'sec_bhavdata_full_{stamp}.csv'

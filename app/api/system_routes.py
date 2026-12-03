@@ -5,7 +5,7 @@ import logging
 import os
 from datetime import datetime
 
-from flask import Blueprint, jsonify, request, render_template
+from flask import Blueprint, jsonify, request
 from flask_login import login_required
 
 from app.services.background_worker import background_worker
@@ -195,8 +195,15 @@ def _load_worker_state() -> bool:
 
 
 @system_bp.route('/background-status', methods=['GET'])
+@login_required
 def background_status():
-    """Return real-time status of background worker"""
+    """Real-time status of the background worker (admins only)."""
+    from flask_login import current_user
+    from app.db.services.user_service import UserService
+
+    user = UserService.get_by_id(current_user.id)
+    if not user or not user.is_admin:
+        return jsonify({'error': 'Admin access required'}), 403
     return jsonify(background_worker.get_status())
 
 
@@ -275,9 +282,6 @@ def integrations_status():
 @system_bp.route('/ui', methods=['GET'])
 @login_required
 def admin_ui():
-    from flask_login import current_user
-    from app.db.services.user_service import UserService
-    user = UserService.get_by_id(current_user.id)
-    if not user or not user.is_admin:
-        return jsonify({'error': 'Admin access required'}), 403
-    return render_template('admin_system.html')
+    """Old address of the admin page."""
+    from flask import redirect, url_for
+    return redirect(url_for('dashboard.admin_page'))

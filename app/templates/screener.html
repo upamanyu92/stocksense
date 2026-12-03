@@ -4,82 +4,89 @@
 {% block body_class %}screener{% endblock %}
 
 {% block content %}
-    <div class="page-header">
+    <div class="page-header reveal">
         <div>
             <h1 class="page-title">Small-cap screener</h1>
-            <p class="page-lead">Removes common traps first (hard-to-sell, under exchange surveillance, pumped, heavy debt),
-                then ranks what is left on independent signals and keeps only stocks where several agree.
-                No screen predicts winners; the check below says whether this one has beaten random picks.</p>
+            <p class="page-lead">Removes common traps first (hard to sell, under surveillance, pumped, heavy debt), then keeps
+                NIFTY Smallcap 250 stocks where several independent signals agree. No screen predicts winners.</p>
         </div>
         <div class="run-box" data-can-run="{{ 'yes' if can_run else 'no' }}">
             {% if can_run %}
-            <label for="positionInput">Your position size (₹)</label>
-            <input id="positionInput" type="number" min="10000" step="10000" value="500000">
-            <button id="runBtn" class="btn-accent" type="button"><i class="fas fa-play" aria-hidden="true"></i> Run a new screen</button>
+            <label for="positionInput" class="sr-only">Your position size (₹)</label>
+            <div class="run-input"><span aria-hidden="true">₹</span><input id="positionInput" class="input" type="number" min="10000" step="10000" value="500000" title="Your position size, used for the liquidity check"></div>
+            <button id="runBtn" class="btn-accent" type="button"><i class="fas fa-play" aria-hidden="true"></i>Run a new screen</button>
             {% else %}
-            <p class="muted">Only an admin can start a new run.</p>
+            <p class="faint small">Only an admin can start a new run.</p>
             {% endif %}
             <p id="runStatus" class="run-status" role="status" aria-live="polite"></p>
         </div>
     </div>
 
-    <div id="emptyState" class="surface empty" hidden>
-        <h2>No screen has been run yet</h2>
-        <p>A run reads NSE's Nifty Smallcap 250 list and public daily files, then prices and company results from
-            Yahoo Finance. It takes about two minutes.</p>
+    <div id="emptyState" class="card empty-state" hidden>
+        <i class="fas fa-filter" aria-hidden="true"></i>
+        <strong>No screen has been run yet</strong>
+        <span>A run reads NSE's Nifty Smallcap 250 list and public daily files, then prices and company results from Yahoo Finance. It takes about two minutes.</span>
     </div>
 
     <div id="results" hidden>
-        <section class="stat-row" id="stats" aria-label="Summary"></section>
-        <section class="surface" id="checkBox" aria-labelledby="checkTitle"></section>
-
-        <section class="surface">
-            <div class="section-head">
-                <h2 id="topTitle">Top picks</h2>
-                <p class="muted" id="topNote"></p>
-            </div>
-            <div class="table-wrap">
-                <table class="data-table" id="topTable">
-                    <caption class="sr-only">Top stocks with family scores, stop level and risk</caption>
-                </table>
-            </div>
-            <p class="legend muted" id="familyLegend"></p>
-        </section>
-
-        <div class="two-col">
-            <section class="surface">
-                <h2>Filter funnel</h2>
-                <table class="data-table compact" id="funnelTable"></table>
-            </section>
-            <section class="surface">
-                <h2>Not checked</h2>
-                <p class="muted small">Missing data never removes a stock, but "not checked" is not the same as "clean".</p>
-                <table class="data-table compact" id="coverageTable"></table>
-                <p class="muted small" id="notUsed"></p>
-            </section>
+        <div class="grid">
+            <section class="stat-row span-12 reveal" style="--i:1" id="stats" aria-label="Summary"></section>
+            <section class="card span-12 reveal" style="--i:2" id="checkBox" aria-labelledby="checkTitle"></section>
         </div>
 
-        <section class="surface" id="nearBox">
-            <h2>Near misses</h2>
-            <table class="data-table compact" id="nearTable"></table>
+        <section class="card reveal" style="--i:3; margin-top:16px">
+            <div class="pf-toolbar">
+                <div class="seg" id="scTabs" aria-label="Screener views">
+                    <button type="button" data-tab="tabTop" aria-selected="true"><i class="fas fa-trophy" aria-hidden="true"></i>Top picks</button>
+                    <button type="button" data-tab="tabFunnel"><i class="fas fa-filter" aria-hidden="true"></i>Funnel</button>
+                    <button type="button" data-tab="nearBox"><i class="fas fa-hourglass-half" aria-hidden="true"></i>Near misses</button>
+                    <button type="button" data-tab="chartsBox"><i class="fas fa-chart-simple" aria-hidden="true"></i>Charts</button>
+                    <button type="button" data-tab="tabRemoved"><i class="fas fa-ban" aria-hidden="true"></i><span id="removedSummary">Removed</span></button>
+                </div>
+                <span class="faint small" id="topNote"></span>
+            </div>
+
+            <div id="tabTop" role="tabpanel">
+                <div class="card-scroll" style="--card-max:560px">
+                    <table class="data-table" id="topTable">
+                        <caption class="sr-only">Top stocks with family scores, stop level and risk</caption>
+                    </table>
+                </div>
+                <p class="legend faint" id="familyLegend"></p>
+            </div>
+
+            <div id="tabFunnel" role="tabpanel" hidden>
+                <div class="two-col">
+                    <div>
+                        <h2 class="card-title">Filter funnel</h2>
+                        <div class="card-scroll"><table class="data-table compact" id="funnelTable"></table></div>
+                    </div>
+                    <div>
+                        <h2 class="card-title">Not checked</h2>
+                        <p class="faint small">Missing data never removes a stock, but "not checked" is not the same as "clean".</p>
+                        <div class="card-scroll"><table class="data-table compact" id="coverageTable"></table></div>
+                        <p class="faint small" id="notUsed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="nearBox" role="tabpanel" hidden>
+                <div class="card-scroll" style="--card-max:520px"><table class="data-table compact" id="nearTable"></table></div>
+            </div>
+
+            <div id="chartsBox" role="tabpanel" hidden>
+                <div class="charts" id="charts"></div>
+            </div>
+
+            <div id="tabRemoved" role="tabpanel" hidden>
+                <div class="card-scroll" style="--card-max:520px"><table class="data-table compact" id="removedTable"></table></div>
+            </div>
         </section>
 
-        <section class="surface" id="chartsBox">
-            <h2>Charts</h2>
-            <div class="charts" id="charts"></div>
-        </section>
-
-        <section class="surface">
-            <details>
-                <summary id="removedSummary">Removed stocks</summary>
-                <table class="data-table compact" id="removedTable"></table>
-            </details>
-        </section>
-
-        <p class="disclaimer" id="disclaimer"></p>
+        <p class="disclaimer faint small" id="disclaimer"></p>
     </div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/screener.js') }}"></script>
+<script src="{{ url_for('static', filename='js/screener.js') }}" defer></script>
 {% endblock %}

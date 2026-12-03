@@ -32,3 +32,12 @@ def mark_notification_sent(notification_id: int):
     db = get_session_manager()
     db.update('UPDATE notifications SET sent = 1 WHERE id = ?', (notification_id,))
 
+
+
+def list_notifications_for_user(user_id: int, limit: int = 100) -> List[Dict[str, Any]]:
+    """Notifications addressed to this user plus those for everyone (user_id NULL, such as the daily brief)."""
+    db = get_session_manager()
+    return db.fetch_all(
+        'SELECT id, symbol, message, created_at FROM notifications '
+        'WHERE user_id = ? OR user_id IS NULL ORDER BY created_at DESC, id DESC LIMIT ?',
+        (user_id, limit))

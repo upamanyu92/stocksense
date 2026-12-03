@@ -8,10 +8,12 @@ from flask_login import LoginManager, UserMixin
 from app.api.analysis_routes import analysis_bp
 from app.api.auth_routes import auth_bp
 from app.api.dashboard_routes import dashboard_bp
+from app.api.notification_routes import notification_bp
 from app.api.portfolio_routes import portfolio_bp
 from app.api.premium_dashboard_routes import premium_dashboard_bp
 from app.api.screener_routes import screener_bp
 from app.api.settings_routes import settings_bp
+from app.api.stock_routes import stock_bp
 from app.api.system_routes import system_bp
 
 
@@ -85,7 +87,11 @@ def _init_test_db(db_path: Path) -> None:
             change REAL,
             p_change REAL,
             market_cap_full TEXT,
-            industry TEXT
+            industry TEXT,
+            scrip_code TEXT, day_high REAL, day_low REAL, previous_close REAL, previous_open REAL,
+            high_52week REAL, low_52week REAL, total_traded_value REAL, updated_on TEXT, stock_status TEXT,
+            face_value REAL, weighted_avg_price REAL, total_traded_quantity REAL, two_week_avg_quantity REAL,
+            market_cap_free_float TEXT
         );
 
         CREATE TABLE IF NOT EXISTS user_levels (
@@ -108,6 +114,17 @@ def _init_test_db(db_path: Path) -> None:
             confidence REAL,
             source TEXT,
             created_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alert_id INTEGER DEFAULT NULL,
+            user_id INTEGER DEFAULT NULL,
+            symbol TEXT,
+            message TEXT,
+            meta JSON DEFAULT NULL,
+            sent INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
         CREATE TABLE IF NOT EXISTS alerts (
@@ -273,7 +290,7 @@ def app(monkeypatch, tmp_path):
         return conn
 
     monkeypatch.setattr("app.utils.util.get_db_connection", _get_conn)
-    monkeypatch.setattr("app.api.premium_dashboard_routes.get_db_connection", _get_conn)
+    monkeypatch.setattr("app.api.stock_routes.get_db_connection", _get_conn)
 
     # Patch session manager for new services
     from app.db import session_manager as sm_module
@@ -347,6 +364,7 @@ def app(monkeypatch, tmp_path):
     monkeypatch.setattr("app.services.portfolio_service.get_session_manager", lambda: _fake_sm)
     monkeypatch.setattr("app.services.user_settings_service.get_session_manager", lambda: _fake_sm)
     monkeypatch.setattr("app.services.portfolio_analysis_service.get_session_manager", lambda: _fake_sm)
+    monkeypatch.setattr("app.db.services.alert_service.get_session_manager", lambda: _fake_sm)
 
     users = {
         "demo": DummyUser(1, "demo", "demo@example.com", True),
@@ -376,6 +394,8 @@ def app(monkeypatch, tmp_path):
     flask_app.register_blueprint(system_bp)
     flask_app.register_blueprint(analysis_bp)
     flask_app.register_blueprint(screener_bp)
+    flask_app.register_blueprint(stock_bp)
+    flask_app.register_blueprint(notification_bp)
 
     @flask_app.route("/health")
     def health():

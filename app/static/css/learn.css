@@ -174,3 +174,12 @@ table.compare { width: 100%; border-collapse: collapse; background: var(--card);
 .news-why { margin: 4px 0 0; }
 #newsBox details { margin-top: 8px; }
 #newsBox summary { cursor: pointer; }
+
+/* Report sections live in one tabbed card, so the page stays short. */
+.rc-tabs { padding-top: 14px; }
+.rc-tabs > .seg { margin-bottom: 14px; }
+.rc-tabs .seg .chip { padding: 0 7px; font-size: .72rem; background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.rc-tabs [role="tabpanel"] > .card { margin: 0 0 12px; box-shadow: none; background: var(--bg-sunken); }
+.rc-tabs [role="tabpanel"] > .card:last-child { margin-bottom: 0; }
+.pillars { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.pillars .card { margin: 0; box-shadow: none; background: var(--bg-sunken); }

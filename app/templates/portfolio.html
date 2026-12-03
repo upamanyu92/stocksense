@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Portfolio — StockSense{% endblock %}
+{% block body_class %}portfolio{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">{% endblock %}
+
+{% block content %}
+<div class="page-header reveal">
+    <div>
+        <h1 class="page-title">Portfolio</h1>
+        <p class="page-lead" id="pfAsOf">Your holdings at the latest closing prices.</p>
+    </div>
+    <div class="page-actions">
+        <button type="button" class="btn" id="refreshBtn"><i class="fas fa-rotate" aria-hidden="true"></i>Refresh prices</button>
+        <button type="button" class="btn" data-dialog="tradeDialog"><i class="fas fa-plus" aria-hidden="true"></i>Add trade</button>
+        <button type="button" class="btn-accent" data-dialog="importDialog"><i class="fas fa-file-import" aria-hidden="true"></i>Import statement</button>
+    </div>
+</div>
+
+<section class="stat-row reveal" style="--i:1" aria-label="Summary">
+    <div class="stat"><div class="label">Current value</div><div class="value" id="sValue">–</div><div class="sub" id="sCount">&nbsp;</div></div>
+    <div class="stat"><div class="label">Invested</div><div class="value" id="sInvested">–</div><div class="sub">at your average buy prices</div></div>
+    <div class="stat"><div class="label">Overall P&amp;L</div><div class="value" id="sPnl">–</div><div class="sub" id="sPnlPct">&nbsp;</div></div>
+    <div class="stat"><div class="label">Today</div><div class="value" id="sDay">–</div><div class="sub" id="sDayPct">&nbsp;</div></div>
+</section>
+
+<section class="card pf-panel reveal" style="--i:2">
+    <div class="pf-toolbar">
+        <div class="seg" id="pfTabs" aria-label="Portfolio views">
+            <button type="button" data-tab="tabHoldings" aria-selected="true"><i class="fas fa-list" aria-hidden="true"></i>Holdings</button>
+            <button type="button" data-tab="tabAlloc"><i class="fas fa-chart-pie" aria-hidden="true"></i>Allocation</button>
+            <button type="button" data-tab="tabRisk"><i class="fas fa-shield-halved" aria-hidden="true"></i>Risk</button>
+            <button type="button" data-tab="tabTrades"><i class="fas fa-receipt" aria-hidden="true"></i>Trades</button>
+            <button type="button" data-tab="tabAi"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>AI review</button>
+        </div>
+        <label class="sr-only" for="holdFilter">Filter holdings</label>
+        <input id="holdFilter" class="input" style="width:220px;height:34px" placeholder="Filter holdings…" autocomplete="off">
+    </div>
+
+    <div id="tabHoldings" role="tabpanel" aria-labelledby="pfTabs">
+        <div class="card-scroll">
+            <table class="data-table" id="holdTable">
+                <caption class="sr-only">Holdings at the latest closing prices</caption>
+                <thead><tr>
+                    <th><button class="sort" data-sort="stock_symbol">Stock</button></th>
+                    <th class="num"><button class="sort" data-sort="quantity">Qty</button></th>
+                    <th class="num"><button class="sort" data-sort="avg_buy_price">Avg cost</button></th>
+                    <th class="num"><button class="sort" data-sort="price">Price</button></th>
+                    <th class="num"><button class="sort" data-sort="day_change_pct">Day</button></th>
+                    <th class="num"><button class="sort" data-sort="current_value">Value</button></th>
+                    <th class="num"><button class="sort" data-sort="pnl_percent">P&amp;L</button></th>
+                    <th class="spark-col">30 days</th>
+                    <th><span class="sr-only">Remove</span></th>
+                </tr></thead>
+                <tbody><tr><td colspan="9"><div class="skeleton" style="height:160px"></div></td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tabAlloc" role="tabpanel" hidden>
+        <div class="alloc">
+            <div><h3 class="card-title" style="margin-bottom:10px">By stock (current value)</h3><div id="allocStocks"></div></div>
+            <div><h3 class="card-title" style="margin-bottom:10px">Winners and losers</h3><div id="allocPnl"></div></div>
+        </div>
+    </div>
+
+    <div id="tabRisk" role="tabpanel" hidden>
+        <div id="riskBox"><div class="skeleton" style="height:140px"></div></div>
+    </div>
+
+    <div id="tabTrades" role="tabpanel" hidden>
+        <div class="card-scroll">
+            <table class="data-table compact" id="tradeTable">
+                <caption class="sr-only">Recorded trades and imported holdings</caption>
+                <thead><tr><th>Date</th><th>Type</th><th>Stock</th><th class="num">Qty</th><th class="num">Price</th><th>Source</th><th><span class="sr-only">Delete</span></th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tabAi" role="tabpanel" hidden>
+        <div class="row" style="margin-bottom:12px">
+            <div class="seg" id="aiKinds" aria-label="Kind of review">
+                <button type="button" data-kind="summary" aria-selected="true">Summary</button>
+                <button type="button" data-kind="risk" aria-selected="false">Risk</button>
+                <button type="button" data-kind="allocation" aria-selected="false">Allocation</button>
+                <button type="button" data-kind="recommendation" aria-selected="false">Things to look at</button>
+            </div>
+            <span class="faint small" id="aiMeta"></span>
+        </div>
+        <div class="ai-output" id="aiOutput" aria-live="polite">Pick a review above. Claude explains the calculated numbers in plain words; it never adds numbers of its own.</div>
+    </div>
+</section>
+
+<dialog class="modal" id="importDialog" aria-labelledby="importTitle">
+    <form method="dialog" class="modal-head"><h2 id="importTitle">Import a statement</h2><button class="btn-icon" aria-label="Close"><i class="fas fa-xmark"></i></button></form>
+    <div class="modal-body">
+        <p class="muted small" style="margin-top:0">Holdings statements from Groww, Zerodha and most brokers (stock name, ISIN, quantity, average price), or a trade list in Excel or CSV. A new holdings statement replaces the previous one.</p>
+        <label class="drop-zone" id="dropZone">
+            <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+            <strong>Drop the file here or click to choose</strong>
+            <span class="faint small" id="dropName">.xlsx, .xls or .csv, up to 10 MB</span>
+            <input type="file" id="importFile" accept=".xlsx,.xls,.csv" class="sr-only">
+        </label>
+        <div class="import-result" id="importResult" aria-live="polite"></div>
+        <div class="modal-foot"><button type="button" class="btn-accent" id="importBtn" disabled><i class="fas fa-upload" aria-hidden="true"></i>Import</button></div>
+    </div>
+</dialog>
+
+<dialog class="modal" id="tradeDialog" aria-labelledby="tradeTitle">
+    <form method="dialog" class="modal-head"><h2 id="tradeTitle">Add a trade</h2><button class="btn-icon" aria-label="Close"><i class="fas fa-xmark"></i></button></form>
+    <form class="modal-body" id="tradeForm" autocomplete="off">
+        <div class="radio-row field" role="radiogroup" aria-label="Buy or sell">
+            <label><input type="radio" name="type" value="BUY" checked><span>Buy</span></label>
+            <label><input type="radio" name="type" value="SELL"><span>Sell</span></label>
+        </div>
+        <label class="field"><span class="field-label">Stock symbol</span><input class="input" name="symbol" required placeholder="e.g. TCS or HINDMOTORS.BO" maxlength="30"></label>
+        <div class="row">
+            <label class="field grow"><span class="field-label">Quantity</span><input class="input" name="quantity" type="number" min="0.0001" step="any" required></label>
+            <label class="field grow"><span class="field-label">Price (₹)</span><input class="input" name="price" type="number" min="0.01" step="any" required></label>
+        </div>
+        <label class="field"><span class="field-label">Date</span><input class="input" name="date" type="date"></label>
+        <div class="modal-foot"><button type="submit" class="btn-accent">Save trade</button></div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/portfolio.js') }}" defer></script>{% endblock %}

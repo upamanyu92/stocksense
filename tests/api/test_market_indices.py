@@ -48,7 +48,7 @@ def test_values_come_from_the_provider(logged_in_client, use_provider):
     assert n['change'] == pytest.approx(last - prev, abs=0.01)
     assert n['p_change'] == pytest.approx((last / prev - 1) * 100, abs=0.01)
     assert n['as_of'] == nifty.index[-1].strftime('%Y-%m-%d')
-    assert len(n['spark']) == 20
+    assert len(n['spark']) == 30
     assert n['spark'][-1] == pytest.approx(last, abs=0.01)
     # The old hardcoded numbers must be gone.
     assert n['value'] != 22456.80

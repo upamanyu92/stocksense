@@ -1,47 +1,32 @@
-{% extends 'base.html' %}
+{% extends 'auth_base.html' %}
 {% block title %}Create account — StockSense{% endblock %}
-
-{% block shell %}
-<main id="main" class="auth-shell">
-    <div class="auth-card">
-        <div class="auth-brand">
-            <span class="brand-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></span>
-            StockSense
-        </div>
-        <h1 class="auth-title">Create your account</h1>
-        <p class="auth-lead">Free and private. No stock market knowledge needed.</p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-            <div class="notice notice-{{ category }}" role="alert">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
-
-        <form method="POST" action="{{ url_for('auth.register') }}">
-            <label class="field">
-                <span class="field-label">Username</span>
-                <input type="text" class="input" id="username" name="username"
-                       placeholder="Choose a username" autocomplete="username" required autofocus>
-            </label>
-            <label class="field">
-                <span class="field-label">Email (optional)</span>
-                <input type="email" class="input" id="email" name="email"
-                       placeholder="your@email.com" autocomplete="email">
-            </label>
-            <label class="field">
-                <span class="field-label">Password</span>
-                <input type="password" class="input" id="password" name="password"
-                       placeholder="Choose a password" autocomplete="new-password" required>
-            </label>
-            <label class="field">
-                <span class="field-label">Confirm password</span>
-                <input type="password" class="input" id="confirm_password" name="confirm_password"
-                       placeholder="Type it again" autocomplete="new-password" required>
-            </label>
-            <button type="submit" class="btn-accent">Create account</button>
-        </form>
-
-        <p class="auth-alt">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% block auth_title %}Create your account{% endblock %}
+{% block auth_lead %}Free and private. No stock market knowledge needed.{% endblock %}
+{% block auth_form %}
+<form method="POST" action="{{ url_for('auth.register') }}" data-busy="Creating account…">
+    <label class="field">
+        <span class="field-label">Username</span>
+        <input type="text" class="input" id="username" name="username"
+               placeholder="Choose a username" autocomplete="username" required autofocus>
+    </label>
+    <label class="field">
+        <span class="field-label">Email (optional)</span>
+        <input type="email" class="input" id="email" name="email"
+               placeholder="your@email.com" autocomplete="email">
+    </label>
+    <div class="row">
+        <label class="field grow">
+            <span class="field-label">Password</span>
+            <input type="password" class="input" id="password" name="password"
+                   placeholder="Choose a password" autocomplete="new-password" required>
+        </label>
+        <label class="field grow">
+            <span class="field-label">Confirm</span>
+            <input type="password" class="input" id="confirm_password" name="confirm_password"
+                   placeholder="Type it again" autocomplete="new-password" required>
+        </label>
     </div>
-</main>
+    <button type="submit" class="btn-accent">Create account</button>
+</form>
 {% endblock %}
+{% block auth_alt %}Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>{% endblock %}

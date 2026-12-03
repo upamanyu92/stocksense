@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}System — StockSense{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">{% endblock %}
+
+{% block content %}
+<div class="page-header reveal">
+    <div>
+        <h1 class="page-title">System</h1>
+        <p class="page-lead">Background jobs, the daily e-mail digest and the services StockSense depends on. Admins only.</p>
+    </div>
+    <div class="page-actions"><span class="chip" id="uptime"><i class="fas fa-clock" aria-hidden="true"></i>Uptime –</span></div>
+</div>
+
+<div class="grid admin-grid">
+    <section class="card span-4 reveal" style="--i:1" aria-labelledby="wTitle">
+        <div class="card-head"><h2 class="card-title" id="wTitle">Background worker</h2></div>
+        <div class="status-line" id="workerState"><span class="skeleton" style="width:120px;height:18px"></span></div>
+        <p class="muted small">Refreshes stored quotes, checks price alerts and writes the daily brief.</p>
+        <div class="row">
+            <button type="button" class="btn-accent btn-sm" id="workerStart"><i class="fas fa-play" aria-hidden="true"></i>Start</button>
+            <button type="button" class="btn btn-sm" id="workerStop"><i class="fas fa-stop" aria-hidden="true"></i>Stop</button>
+        </div>
+    </section>
+
+    <section class="card span-4 reveal" style="--i:2" aria-labelledby="dTitle">
+        <div class="card-head"><h2 class="card-title" id="dTitle">Daily e-mail digest</h2></div>
+        <div class="status-line" id="digestState"><span class="skeleton" style="width:120px;height:18px"></span></div>
+        <p class="muted small">Sends unsent notifications once a day to users who gave an e-mail address.</p>
+        <button type="button" class="btn btn-sm" id="digestToggle" disabled>…</button>
+    </section>
+
+    <section class="card span-4 reveal" style="--i:3" aria-labelledby="sTitle">
+        <div class="card-head"><h2 class="card-title" id="sTitle">Disk</h2></div>
+        <div id="disk"><div class="skeleton" style="height:60px"></div></div>
+    </section>
+
+    <section class="card span-8 reveal" style="--i:4" aria-labelledby="iTitle">
+        <div class="card-head">
+            <h2 class="card-title" id="iTitle">Integrations</h2>
+            <button type="button" class="btn btn-sm btn-ghost" id="iRecheck"><i class="fas fa-rotate" aria-hidden="true"></i>Check again</button>
+        </div>
+        <div class="integrations" id="integrations"><div class="skeleton" style="height:80px"></div></div>
+    </section>
+
+    <section class="card span-4 reveal" style="--i:5" aria-labelledby="lTitle">
+        <div class="card-head"><h2 class="card-title" id="lTitle">Worker activity</h2></div>
+        <div class="card-scroll" style="--card-max:240px"><ul class="log-list" id="workerLog"><li class="faint">No activity since this page opened.</li></ul></div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>{% endblock %}

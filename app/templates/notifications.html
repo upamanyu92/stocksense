@@ -1,30 +1,28 @@
 {% extends 'base.html' %}
 {% block title %}Notifications — StockSense{% endblock %}
-{% block page_class %}page-narrow{% endblock %}
-{% block head %}
-<style>
-  #notifications-list ul { list-style: none; margin: 0; padding: 0; }
-  #notifications-list li {
-    padding: 14px 16px; border-bottom: 1px solid var(--border-subtle);
-    color: var(--text-primary); font-size: 0.93rem;
-  }
-  #notifications-list li:last-child { border-bottom: 0; }
-  .notif-status { color: var(--text-secondary); padding: 24px 16px; text-align: center; }
-</style>
-{% endblock %}
+{% block body_class %}notifications{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<div class="page-header reveal">
     <div>
         <h1 class="page-title">Notifications</h1>
-        <p class="page-lead">Alerts and updates about stocks you follow. This page refreshes every 30 seconds.</p>
+        <p class="page-lead">Price alerts and the daily brief. New ones are marked until you open this page.</p>
+    </div>
+    <div class="page-actions">
+        <div class="seg" id="noteFilter" aria-label="Show">
+            <button type="button" data-f="all" aria-selected="true">All</button>
+            <button type="button" data-f="new" aria-selected="false">New</button>
+            <button type="button" data-f="brief" aria-selected="false">Daily brief</button>
+        </div>
     </div>
 </div>
-<div class="surface" style="padding: 0;">
-    <div id="notifications-list" class="notif-status" aria-live="polite">Loading…</div>
-</div>
+
+<section class="card reveal" style="--i:1">
+    <ul class="note-list" id="noteList" aria-live="polite">
+        <li><div class="skeleton grow" style="height:48px"></div></li>
+    </ul>
+</section>
 {% endblock %}
 
-{% block scripts %}
-<script src="{{ url_for('static', filename='alerts.js') }}"></script>
-{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/notifications.js') }}" defer></script>{% endblock %}
