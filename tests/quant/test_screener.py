@@ -133,6 +133,8 @@ def test_report_writes_markdown_json_and_charts(screen, tmp_path):
     assert '## Filter funnel' in md and '## Not checked' in md and 'UP0' in md
     saved = report.latest(str(tmp_path))
     assert saved['run_id'] and {'family_scores.png', 'prices.png', 'delivery.png'} <= set(saved['charts'])
+    from app.api.screener_routes import CHART_FILES
+    assert set(saved['charts']) <= set(CHART_FILES), 'the page can only serve charts listed in CHART_FILES'
 
 
 # ---------------------------------------------------------------- filters

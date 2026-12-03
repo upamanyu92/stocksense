@@ -31,7 +31,7 @@ screener_bp = Blueprint('screener', __name__)
 _state: Dict[str, Any] = {'running': False, 'step': None, 'started_at': None, 'error': None, 'last_run': None}
 _lock = threading.Lock()
 RUN_ID = re.compile(r'^\d{8}T\d{4}$')
-CHART = re.compile(r'^[a-z_]+\.png$')
+CHART_FILES = ('family_scores.png', 'prices.png', 'delivery.png', 'industries.png', 'market_cap.png', 'backtest.png')
 
 
 def _is_admin() -> bool:
@@ -115,9 +115,18 @@ def start_run():
 @screener_bp.route('/screener/charts/<run_id>/<name>')
 @login_required
 def chart(run_id: str, name: str):
-    if not RUN_ID.match(run_id) or not CHART.match(name):
+    # The path is built only from names the server owns: a run folder found by listing RUNS_DIR and a file name
+    # from CHART_FILES. The request's values are compared against them, never joined into a path.
+    file_name = next((f for f in CHART_FILES if f == name), None)
+    runs_dir = report.RUNS_DIR
+    try:
+        runs = os.listdir(runs_dir)
+    except OSError:
+        runs = []
+    run = next((r for r in runs if r == run_id and RUN_ID.match(r)), None)
+    if file_name is None or run is None:
         abort(404)
-    folder = os.path.join(report.RUNS_DIR, run_id, 'charts')
-    if not os.path.exists(os.path.join(folder, name)):
+    folder = os.path.join(runs_dir, run, 'charts')
+    if not os.path.isfile(os.path.join(folder, file_name)):
         abort(404)
-    return send_from_directory(folder, name, mimetype='image/png', max_age=3600)
+    return send_from_directory(folder, file_name, mimetype='image/png', max_age=3600)
